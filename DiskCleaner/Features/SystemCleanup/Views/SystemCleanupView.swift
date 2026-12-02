@@ -1,8 +1,8 @@
 import AppKit
 import SwiftUI
 
-struct ContentView: View {
-    @Environment(AppModel.self) private var model
+struct SystemCleanupView: View {
+    @Environment(SystemCleanupModel.self) private var model
     @State private var isConfirming = false
 
     var body: some View {
@@ -28,7 +28,7 @@ struct ContentView: View {
                     if !items.isEmpty {
                         Section {
                             ForEach(items) { item in
-                                ItemRow(item: item, isSelected: selectionBinding(for: item))
+                                ItemRow(item: item, isSelected: Binding(contains: item.id, in: $model.selection))
                             }
                         } header: {
                             GroupHeader(group: group, items: items)
@@ -41,6 +41,13 @@ struct ContentView: View {
                 if model.items.isEmpty {
                     if model.isScanning {
                         ProgressView("Đang quét…")
+                    } else if !model.hasScanned {
+                        ScanPrompt(
+                            title: "Chưa quét",
+                            message: "Bấm Quét để tìm cache, simulator, runtime và thư mục lớn có thể dọn."
+                        ) {
+                            Task { await model.scan() }
+                        }
                     } else {
                         ContentUnavailableView("Không có gì để dọn", systemImage: "sparkles")
                     }
@@ -98,7 +105,7 @@ struct ContentView: View {
             Button {
                 Task { await model.scan() }
             } label: {
-                Label("Quét lại", systemImage: "arrow.clockwise")
+                Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
             }
             .keyboardShortcut("r", modifiers: .command)
             .disabled(model.isScanning)
@@ -128,25 +135,12 @@ struct ContentView: View {
         var permanent = 0
         var trashed = 0
         for item in model.selectedItems {
-            if case .moveToTrash = item.action { trashed += 1 } else { permanent += 1 }
+            if item.goesToTrash { trashed += 1 } else { permanent += 1 }
         }
         var lines: [String] = []
         if permanent > 0 { lines.append("\(permanent) mục sẽ bị xóa vĩnh viễn.") }
         if trashed > 0 { lines.append("\(trashed) mục chuyển vào Thùng rác, dọn Thùng rác thì mới trống thêm dung lượng.") }
         return lines.joined(separator: "\n")
-    }
-
-    private func selectionBinding(for item: CleanItem) -> Binding<Bool> {
-        Binding(
-            get: { model.selection.contains(item.id) },
-            set: { isOn in
-                if isOn {
-                    model.selection.insert(item.id)
-                } else {
-                    model.selection.remove(item.id)
-                }
-            }
-        )
     }
 
     private func openFullDiskAccessSettings() {
@@ -157,7 +151,7 @@ struct ContentView: View {
 }
 
 private struct GroupHeader: View {
-    @Environment(AppModel.self) private var model
+    @Environment(SystemCleanupModel.self) private var model
     let group: CleanGroup
     let items: [CleanItem]
 
@@ -180,7 +174,7 @@ private struct GroupHeader: View {
 }
 
 private struct ItemRow: View {
-    @Environment(AppModel.self) private var model
+    @Environment(SystemCleanupModel.self) private var model
     let item: CleanItem
     @Binding var isSelected: Bool
 
@@ -233,66 +227,5 @@ private struct ItemRow: View {
                 }
             }
         }
-    }
-}
-
-private struct Banner<Accessory: View>: View {
-    let text: String
-    let systemImage: String
-    let tint: Color
-    @ViewBuilder var accessory: Accessory
-
-    var body: some View {
-        HStack {
-            Image(systemName: systemImage).foregroundStyle(tint)
-            Text(text).font(.callout)
-            Spacer()
-            accessory
-        }
-        .padding(10)
-        .background(tint.opacity(0.1))
-    }
-}
-
-extension Banner where Accessory == EmptyView {
-    init(text: String, systemImage: String, tint: Color) {
-        self.init(text: text, systemImage: systemImage, tint: tint) { EmptyView() }
-    }
-}
-
-private struct ReportView: View {
-    @Environment(\.dismiss) private var dismiss
-    let report: CleanReport
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Đã xong").font(.title2.bold())
-            Text("Xử lý thành công \(report.cleanedCount) mục.")
-            if let freed = report.freedBytes {
-                Text("Dung lượng trống thay đổi: \(freed >= 0 ? "+" : "")\(freed.formattedBytes)")
-                Text("macOS có thể cần vài phút mới cập nhật đúng con số này.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if !report.failures.isEmpty {
-                Text("Lỗi (\(report.failures.count))").font(.headline).foregroundStyle(.red)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(report.failures) { failure in
-                            VStack(alignment: .leading) {
-                                Text(failure.title).fontWeight(.medium)
-                                Text(failure.message).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                            }
-                        }
-                    }
-                }
-                .frame(maxHeight: 220)
-            }
-            HStack {
-                Spacer()
-                Button("OK") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 460)
     }
 }

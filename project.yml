@@ -21,9 +21,29 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: DiskCleaner
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Apps owned by root are moved to the Trash through Finder, which asks for an admin password.
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: "DiskCleaner nhờ Finder chuyển ứng dụng vào Thùng rác khi cần quyền quản trị."
         # The app must read ~/Library of the current user, so it cannot be sandboxed.
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+    scheme:
+      testTargets:
+        - DiskCleanerTests
+  DiskCleanerTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - DiskCleanerTests
+    dependencies:
+      - target: DiskCleaner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tnd.DiskCleanerTests
+        GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""

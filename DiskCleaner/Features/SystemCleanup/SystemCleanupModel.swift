@@ -1,32 +1,20 @@
 import Foundation
 import Observation
 
-struct CleanReport: Identifiable {
-    struct Failure: Identifiable {
-        let id = UUID()
-        let title: String
-        let message: String
-    }
-
-    let id = UUID()
-    let cleanedCount: Int
-    let freedBytes: Int64?
-    let failures: [Failure]
-}
-
 @MainActor
 @Observable
-final class AppModel {
+final class SystemCleanupModel {
     private(set) var items: [CleanItem] = []
     var selection: Set<String> = []
     private(set) var isScanning = false
     private(set) var isCleaning = false
     private(set) var freeSpace: Int64?
     private(set) var rulesError: String?
-    var report: CleanReport?
+    var report: OperationReport?
 
     private var rules = Rules.empty
-    private var hasScanned = false
+    /// Nothing is scanned until the user presses "Quét".
+    private(set) var hasScanned = false
 
     var selectedItems: [CleanItem] { items.filter { selection.contains($0.id) } }
     var selectedSize: Int64 { selectedItems.reduce(0) { $0 + $1.sizeBytes } }
@@ -45,11 +33,6 @@ final class AppModel {
         }
     }
 
-    func scanIfNeeded() async {
-        guard !hasScanned else { return }
-        await scan()
-    }
-
     func scan() async {
         guard !isScanning else { return }
         isScanning = true
@@ -59,7 +42,7 @@ final class AppModel {
         rules = loaded.rules
         rulesError = loaded.error
 
-        let scanner = Scanner(rules: rules)
+        let scanner = CleanupScanner(rules: rules)
         let result = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
         items = result.sorted { $0.sizeBytes > $1.sizeBytes }
         selection.formIntersection(items.map(\.id))
@@ -68,45 +51,44 @@ final class AppModel {
     }
 
     func cleanSelected() async {
+        // Emptying the Trash must run before anything is moved into it.
         let targets = selectedItems.sorted { $0.runsFirst && !$1.runsFirst }
         guard !targets.isEmpty, !isCleaning else { return }
         isCleaning = true
 
-        let before = DiskUsage.freeSpace()
-        let cleaner = Cleaner(pathGuard: PathGuard(rules: rules))
-        var failures: [CleanReport.Failure] = []
-        for item in targets {
-            do {
-                try await cleaner.perform(item.action)
-            } catch {
-                failures.append(.init(title: item.title, message: error.localizedDescription))
-            }
+        let remover = FileRemover(pathGuard: PathGuard(rules: rules))
+        let outcome = await OperationRunner.run(targets, id: \.id, title: \.title) { item in
+            try await Self.perform(item.action, with: remover)
         }
 
         selection.removeAll()
         isCleaning = false
         await scan()
-
-        let freed = before.flatMap { old in freeSpace.map { $0 - old } }
-        report = CleanReport(cleanedCount: targets.count - failures.count, freedBytes: freed, failures: failures)
+        report = outcome.report
     }
 
     func eraseSimulator(_ item: CleanItem) async {
         guard let udid = item.simulatorUDID, !isCleaning else { return }
         isCleaning = true
-        var failures: [CleanReport.Failure] = []
-        do {
-            try await Cleaner(pathGuard: PathGuard(rules: rules)).eraseSimulator(udid: udid)
-        } catch {
-            failures.append(.init(title: item.title, message: error.localizedDescription))
+        var outcome = await OperationRunner.run([item], id: \.id, title: \.title) { _ in
+            try await SimulatorService.erase(udid: udid)
         }
+        outcome.freedBytes = nil
         isCleaning = false
         await scan()
-        report = CleanReport(cleanedCount: failures.isEmpty ? 1 : 0, freedBytes: nil, failures: failures)
+        report = outcome.report
     }
 
     func resetRules() async {
         RulesStore.resetToDefault()
         await scan()
+    }
+
+    private static func perform(_ action: CleanAction, with remover: FileRemover) async throws {
+        switch action {
+        case .file(let operation): try await remover.perform(operation)
+        case .deleteSimulator(let udid): try await SimulatorService.deleteSimulator(udid: udid)
+        case .deleteRuntime(let identifier): try await SimulatorService.deleteRuntime(identifier: identifier)
+        }
     }
 }

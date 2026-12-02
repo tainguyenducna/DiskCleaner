@@ -2,15 +2,40 @@ import SwiftUI
 
 @main
 struct DiskCleanerApp: App {
-    @State private var model = AppModel()
+    static let mainWindowID = "main"
+
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
+    private static var hasMenuBarItem: Bool {
+        FeatureFlags.backgroundMonitoring && !AppDelegate.isRunningTests
+    }
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
-                .environment(model)
-                .frame(minWidth: 780, minHeight: 560)
-                .task { await model.scanIfNeeded() }
+        Window("DiskCleaner", id: Self.mainWindowID) {
+            if AppDelegate.isRunningTests {
+                Text("Đang chạy test")
+            } else {
+                RootView(state: delegate.state)
+                    .frame(minWidth: 980, minHeight: 600)
+            }
         }
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(after: .toolbar) {
+                MenuBarToggle(state: delegate.state)
+            }
+        }
+
+        MenuBarExtra(isInserted: Self.hasMenuBarItem ? delegate.state.showMenuBarBinding : .constant(false)) {
+            MenuBarPanel(state: delegate.state)
+        } label: {
+            if let provider = delegate.state.menuBarProvider, let title = provider.menuBarTitle {
+                Image(systemName: provider.menuBarSystemImage)
+                Text(title)
+            } else {
+                Image(systemName: delegate.state.menuBarProvider?.menuBarSystemImage ?? "internaldrive")
+            }
+        }
+        .menuBarExtraStyle(.window)
     }
 }

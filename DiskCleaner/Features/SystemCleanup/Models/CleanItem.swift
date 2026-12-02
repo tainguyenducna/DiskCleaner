@@ -24,9 +24,7 @@ enum CleanGroup: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 enum CleanAction: Hashable, Sendable {
-    case removePermanently(URL)
-    case moveToTrash(URL)
-    case emptyFolder(URL)
+    case file(FileOperation)
     case deleteSimulator(udid: String)
     case deleteRuntime(identifier: String)
 }
@@ -58,16 +56,19 @@ struct CleanItem: Identifiable, Hashable, Sendable {
             category: category,
             group: group,
             sizeBytes: sizeBytes,
-            action: group == .safe ? .removePermanently(url) : .moveToTrash(url),
+            action: .file(group == .safe ? .removePermanently(url) : .moveToTrash(url)),
             note: note
         )
     }
 
     var fileURL: URL? {
-        switch action {
-        case .removePermanently(let url), .moveToTrash(let url), .emptyFolder(let url): url
-        case .deleteSimulator, .deleteRuntime: nil
-        }
+        if case .file(let operation) = action { return operation.url }
+        return nil
+    }
+
+    var goesToTrash: Bool {
+        if case .file(let operation) = action { return operation.goesToTrash }
+        return false
     }
 
     var simulatorUDID: String? {
@@ -77,23 +78,7 @@ struct CleanItem: Identifiable, Hashable, Sendable {
 
     /// Emptying the Trash must run before anything is moved into it.
     var runsFirst: Bool {
-        if case .emptyFolder = action { return true }
+        if case .file(.emptyFolder) = action { return true }
         return false
-    }
-}
-
-extension Int64 {
-    var formattedBytes: String {
-        ByteCountFormatter.string(fromByteCount: self, countStyle: .file)
-    }
-}
-
-extension String {
-    var abbreviatingHome: String {
-        (self as NSString).abbreviatingWithTildeInPath
-    }
-
-    var expandingTilde: String {
-        (self as NSString).expandingTildeInPath
     }
 }

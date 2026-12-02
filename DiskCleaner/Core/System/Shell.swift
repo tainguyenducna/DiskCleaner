@@ -7,6 +7,12 @@ enum Shell {
         let stderr: String
 
         var stdoutText: String { String(decoding: stdout, as: UTF8.self) }
+
+        /// Trimmed stderr, or `fallback` when the tool printed nothing.
+        func errorMessage(fallback: String) -> String {
+            let message = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            return message.isEmpty ? fallback : message
+        }
     }
 
     static let xcrun = "/usr/bin/xcrun"
