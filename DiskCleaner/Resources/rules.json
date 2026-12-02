@@ -1,0 +1,63 @@
+{
+  "protectedPaths": [
+    "~/Library/Developer/Xcode/DerivedData",
+    "~/.claude",
+    "~/.ssh",
+    "~/.gnupg",
+    "~/.config",
+    "~/Library/Keychains",
+    "~/Library/Mobile Documents",
+    "~/Library/Application Support/Claude",
+    "~/Library/Application Support/AddressBook",
+    "~/Library/Application Support/MobileSync"
+  ],
+  "fixedItems": [
+    { "title": "Cache npm", "path": "~/.npm/_cacache", "category": "Package", "group": "safe" },
+    { "title": "Cache Gradle", "path": "~/.gradle/caches", "category": "Package", "group": "safe" },
+    { "title": "IB Support", "path": "~/Library/Developer/Xcode/UserData/IB Support", "category": "Xcode", "group": "safe" },
+    { "title": "IB Support (bản cũ)", "path": "~/Library/Developer/Xcode/UserData/IB%20Support", "category": "Xcode", "group": "safe" },
+    { "title": "Documentation Cache", "path": "~/Library/Developer/Xcode/DocumentationCache", "category": "Xcode", "group": "safe" },
+    { "title": "Cache CoreSimulator", "path": "~/Library/Developer/CoreSimulator/Caches", "category": "Simulator", "group": "safe" },
+    { "title": "Log CoreSimulator", "path": "~/Library/Logs/CoreSimulator", "category": "Simulator", "group": "safe" },
+    { "title": "Xcode Products", "path": "~/Library/Developer/Xcode/Products", "category": "Xcode", "group": "review", "note": "Các bản build đã export" },
+    { "title": "Xcode Archives", "path": "~/Library/Developer/Xcode/Archives", "category": "Xcode", "group": "review", "note": "Giữ lại nếu còn cần dSYM hoặc export lại bản build" },
+    { "title": "Store pnpm", "path": "~/Library/pnpm/store", "category": "Package", "group": "review", "note": "Project dùng pnpm sẽ phải tải lại package" },
+    { "title": "Browser Playwright", "path": "~/Library/Caches/ms-playwright", "category": "Package", "group": "review", "note": "Phải chạy lại `npx playwright install`" }
+  ],
+  "folderScans": [
+    {
+      "path": "~/Library/Caches",
+      "category": "Cache",
+      "group": "safe",
+      "minSizeMB": 50,
+      "skip": ["com.apple.*", "ms-playwright", "CloudKit"]
+    },
+    {
+      "path": "~/Library/Developer/Xcode/iOS DeviceSupport",
+      "category": "Xcode",
+      "group": "safe",
+      "keepNewest": true
+    },
+    {
+      "path": "~/Library/Developer/Xcode/watchOS DeviceSupport",
+      "category": "Xcode",
+      "group": "safe",
+      "keepNewest": true
+    },
+    {
+      "path": "~/Library/Application Support",
+      "category": "App data",
+      "group": "review",
+      "minSizeMB": 500,
+      "skip": ["com.apple.*", "Claude", "AddressBook", "MobileSync", "CallHistory*", "Knowledge", "CloudDocs", "FileProvider"]
+    },
+    {
+      "path": "~",
+      "category": "Thư mục ẩn",
+      "group": "review",
+      "minSizeMB": 500,
+      "hiddenOnly": true,
+      "skip": [".Trash", ".npm", ".gradle", ".claude", ".ssh", ".gnupg", ".config"]
+    }
+  ]
+}

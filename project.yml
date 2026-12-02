@@ -1,0 +1,29 @@
+name: DiskCleaner
+options:
+  bundleIdPrefix: com.tnd
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  DiskCleaner:
+    type: application
+    platform: macOS
+    sources:
+      - DiskCleaner
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tnd.DiskCleaner
+        PRODUCT_NAME: DiskCleaner
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: DiskCleaner
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        # The app must read ~/Library of the current user, so it cannot be sandboxed.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
