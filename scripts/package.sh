@@ -5,13 +5,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 xcodegen generate --quiet
+# Only the filter may fail quietly; `|| exit` is needed because zsh's `set -e` ignores this pipeline.
 xcodebuild \
   -project DiskCleaner.xcodeproj \
   -scheme DiskCleaner \
   -configuration Release \
   -derivedDataPath build \
   ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-  clean build | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+  clean build | { grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true; } || exit $?
 
 APP="build/Build/Products/Release/DiskCleaner.app"
 [[ -d "$APP" ]] || { echo "Build failed: $APP not found"; exit 1; }
