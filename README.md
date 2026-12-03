@@ -2,7 +2,7 @@
 
 A macOS app (SwiftUI) that finds what takes up space on your Mac and lets you clean it up safely. Vietnamese and English interface, light and dark themes.
 
-![Uninstaller](docs/images/uninstaller.png)
+![Uninstaller](docs/images/uninstaller.jpg)
 
 > Screenshots use [demo mode](#demo-mode): all apps, projects and simulators shown are fictional.
 
@@ -31,15 +31,15 @@ The scan list can be customized in `~/Library/Application Support/DiskCleaner/ru
 
 | System Cleanup | DerivedData |
 |---|---|
-| ![System Cleanup](docs/images/system-cleanup.png) | ![DerivedData](docs/images/derived-data.png) |
+| ![System Cleanup](docs/images/system-cleanup.jpg) | ![DerivedData](docs/images/derived-data.jpg) |
 
 | Simulator Folders | Memory |
 |---|---|
-| ![Simulator Folders](docs/images/simulator-folders.png) | ![Memory](docs/images/memory.png) |
+| ![Simulator Folders](docs/images/simulator-folders.jpg) | ![Memory](docs/images/memory.jpg) |
 
 | Dark theme | Dark theme |
 |---|---|
-| ![Uninstaller, dark](docs/images/uninstaller-dark.png) | ![Simulator Folders, dark](docs/images/simulator-folders-dark.png) |
+| ![Uninstaller, dark](docs/images/uninstaller-dark.jpg) | ![Simulator Folders, dark](docs/images/simulator-folders-dark.jpg) |
 
 ## Install
 
