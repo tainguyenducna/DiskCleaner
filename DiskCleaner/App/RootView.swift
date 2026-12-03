@@ -25,8 +25,12 @@ struct RootView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
-                ThemeSwitch(mode: state.themeBinding)
-                    .padding(10)
+                HStack(spacing: 6) {
+                    ThemeSwitch(mode: state.themeBinding)
+                    LanguageSwitch(language: state.languageBinding)
+                        .fixedSize()
+                }
+                .padding(10)
             }
             .navigationSplitViewColumnWidth(min: 210, ideal: 230)
         } detail: {
@@ -80,7 +84,35 @@ private struct ThemeSwitch: View {
                 }
                 .buttonStyle(.plain)
                 .help(option.title)
-                .accessibilityLabel("Giao diện \(option.title)")
+                .accessibilityLabel(L("Giao diện \(option.title)", "Appearance \(option.title)"))
+            }
+        }
+        .padding(3)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+    }
+}
+
+/// VI / EN, beside the theme switch.
+private struct LanguageSwitch: View {
+    @Binding var language: AppLanguage
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(AppLanguage.allCases) { option in
+                Button {
+                    language = option
+                } label: {
+                    Text(option.shortTitle)
+                        .font(.system(size: 11, weight: .bold))
+                        .frame(width: 28, height: 26)
+                        .foregroundStyle(language == option ? Color.primary : Color.secondary)
+                        .background(language == option ? Color.primary.opacity(0.12) : .clear,
+                                    in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(option.title)
+                .accessibilityLabel(option.title)
             }
         }
         .padding(3)

@@ -9,11 +9,11 @@ enum CopyError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .sameLocation: "File đã nằm sẵn trong thư mục này"
-        case .intoItself: "Không copy được một thư mục vào bên trong chính nó"
-        case .emptyName: "Chưa nhập tên thư mục"
-        case .invalidName: "Tên thư mục không được chứa \"/\" hay \":\", không bắt đầu bằng dấu chấm"
-        case .alreadyExists(let name): "Đã có \"\(name)\" trong thư mục này"
+        case .sameLocation: L("File đã nằm sẵn trong thư mục này", "The file is already in this folder")
+        case .intoItself: L("Không copy được một thư mục vào bên trong chính nó", "A folder cannot be copied into itself")
+        case .emptyName: L("Chưa nhập tên thư mục", "Enter a folder name")
+        case .invalidName: L("Tên thư mục không được chứa \"/\" hay \":\", không bắt đầu bằng dấu chấm", "A folder name cannot contain \"/\" or \":\" or start with a dot")
+        case .alreadyExists(let name): L("Đã có \"\(name)\" trong thư mục này", "\"\(name)\" already exists in this folder")
         }
     }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class MemoryFeature: MenuBarProviding {
     let id = "memory"
-    let title = "Bộ nhớ RAM"
+    var title: String { L("Bộ nhớ RAM", "Memory") }
     let systemImage = "memorychip"
     let group = SidebarGroup.performance
     let colors = GradientPair.pink

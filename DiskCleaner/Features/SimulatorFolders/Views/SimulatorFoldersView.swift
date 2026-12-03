@@ -16,8 +16,8 @@ struct SimulatorFoldersView: View {
 
         VStack(spacing: 0) {
             FeatureHeader(
-                title: "Thư mục Simulator",
-                subtitle: "Kéo file từ Finder thả vào một thư mục để copy thẳng vào simulator.",
+                title: L("Thư mục Simulator", "Simulator Folders"),
+                subtitle: L("Kéo file từ Finder thả vào một thư mục để copy thẳng vào simulator.", "Drag files from Finder onto a folder to copy them straight into the simulator."),
                 systemImage: "ipad.and.arrow.forward",
                 chips: chips
             ) {
@@ -27,7 +27,7 @@ struct SimulatorFoldersView: View {
                 Button {
                     Task { await model.scan() }
                 } label: {
-                    Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
+                    Label(model.hasScanned ? L("Quét lại", "Rescan") : L("Quét", "Scan"), systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(PrimaryButtonStyle(large: true))
                 .keyboardShortcut("r", modifiers: .command)
@@ -40,12 +40,12 @@ struct SimulatorFoldersView: View {
 
             if !model.hasScanned {
                 if model.isScanning {
-                    ProgressView("Đang tìm simulator trong \(model.developerRoot.path.abbreviatingHome)…")
+                    ProgressView(L("Đang tìm simulator trong \(model.developerRoot.path.abbreviatingHome)…", "Looking for simulators in \(model.developerRoot.path.abbreviatingHome)…"))
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScanPrompt(
-                        title: "Tìm thư mục trong simulator",
-                        message: "Quét mọi simulator trong \(model.developerRoot.path.abbreviatingHome): mục \"Trên iPad/iPhone\" của app Tệp và Documents của từng app. Gõ vào ô tìm kiếm cũng bắt đầu quét."
+                        title: L("Tìm thư mục trong simulator", "Find folders in simulators"),
+                        message: L("Quét mọi simulator trong \(model.developerRoot.path.abbreviatingHome): mục \"Trên iPad/iPhone\" của app Tệp và Documents của từng app. Gõ vào ô tìm kiếm cũng bắt đầu quét.", "Scans every simulator in \(model.developerRoot.path.abbreviatingHome): \"On My iPad/iPhone\" in the Files app and each app's Documents. Typing in the search box also starts the scan.")
                     ) {
                         Task { await model.scan() }
                     }
@@ -53,8 +53,8 @@ struct SimulatorFoldersView: View {
             } else if sections.isEmpty {
                 Group {
                     if query.isEmpty {
-                        ContentUnavailableView("Không có thư mục nào", systemImage: "ipad",
-                                               description: Text("Không tìm thấy simulator nào có thư mục ở phạm vi này."))
+                        ContentUnavailableView(L("Không có thư mục nào", "No folders"), systemImage: "ipad",
+                                               description: Text(L("Không tìm thấy simulator nào có thư mục ở phạm vi này.", "No simulator has folders in this scope.")))
                     } else {
                         ContentUnavailableView.search(text: query)
                     }
@@ -64,13 +64,13 @@ struct SimulatorFoldersView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 22) {
                         if !ready.isEmpty {
-                            sectionTitle("Đã có thư mục", count: ready.count)
+                            sectionTitle(L("Đã có thư mục", "With folders"), count: ready.count)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
                                 ForEach(ready) { DeviceCard(section: $0) }
                             }
                         }
                         if !pending.isEmpty {
-                            sectionTitle("Chưa có thư mục", count: pending.count)
+                            sectionTitle(L("Chưa có thư mục", "Without folders"), count: pending.count)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 340), spacing: 16, alignment: .top)], spacing: 16) {
                                 ForEach(pending) { PendingCard(section: $0) }
                             }
@@ -83,7 +83,7 @@ struct SimulatorFoldersView: View {
         }
         .overlay(alignment: .bottomTrailing) {
             if let notice = model.notice {
-                Toast(text: notice.text, actionTitle: "Hiện trong Finder", action: { model.reveal(notice) }) {
+                Toast(text: notice.text, actionTitle: L("Hiện trong Finder", "Show in Finder"), action: { model.reveal(notice) }) {
                     model.notice = nil
                 }
                 .padding(20)
@@ -98,23 +98,23 @@ struct SimulatorFoldersView: View {
                 Button {
                     model.open(model.developerRoot)
                 } label: {
-                    Label("Mở thư mục Developer", systemImage: "folder")
+                    Label(L("Mở thư mục Developer", "Open Developer folder"), systemImage: "folder")
                 }
             }
         }
         .confirmationDialog(conflictTitle, isPresented: isResolvingConflict, titleVisibility: .visible, presenting: model.pendingDrop) { pending in
-            Button("Giữ cả hai") { model.resolve(pending, policy: .keepBoth) }
-            Button("Thay thế") { model.resolve(pending, policy: .replace) }
-            Button("Hủy", role: .cancel) { model.pendingDrop = nil }
+            Button(L("Giữ cả hai", "Keep Both")) { model.resolve(pending, policy: .keepBoth) }
+            Button(L("Thay thế", "Replace")) { model.resolve(pending, policy: .replace) }
+            Button(L("Hủy", "Cancel"), role: .cancel) { model.pendingDrop = nil }
         } message: { pending in
             Text(conflictMessage(pending))
         }
         .alert(createTitle, isPresented: isCreating, presenting: model.pendingCreate) { pending in
-            TextField("Tên thư mục", text: $model.newFolderName)
-            Button("Tạo") { model.create(pending) }
-            Button("Hủy", role: .cancel) { model.pendingCreate = nil }
+            TextField(L("Tên thư mục", "Folder name"), text: $model.newFolderName)
+            Button(L("Tạo", "Create")) { model.create(pending) }
+            Button(L("Hủy", "Cancel"), role: .cancel) { model.pendingCreate = nil }
         } message: { pending in
-            Text("\(pending.parent.device.name) \(pending.parent.device.runtime) · \(pending.parent.locationTitle)\nKhông dùng “/”, “:” hay dấu chấm ở đầu.")
+            Text(L("\(pending.parent.device.name) \(pending.parent.device.runtime) · \(pending.parent.locationTitle)\nKhông dùng “/”, “:” hay dấu chấm ở đầu.", "\(pending.parent.device.name) \(pending.parent.device.runtime) · \(pending.parent.locationTitle)\nNo “/”, “:” or leading dot."))
         }
         .sheet(item: $model.report) { report in
             ReportView(report: report)
@@ -127,12 +127,12 @@ struct SimulatorFoldersView: View {
         guard model.hasScanned else { return [] }
         let all = model.sections(query: "", scope: .all)
         var chips = [
-            HeaderChip(text: "\(model.devices.count) simulator"),
-            HeaderChip(text: "\(all.filter { !$0.needsFolder }.count) có thư mục"),
+            HeaderChip(text: L("\(model.devices.count) simulator", "\(model.devices.count) simulators")),
+            HeaderChip(text: L("\(all.filter { !$0.needsFolder }.count) có thư mục", "\(all.filter { !$0.needsFolder }.count) with folders")),
         ]
         let running = model.devices.filter(\.isBooted).count
         if running > 0 {
-            chips.append(HeaderChip(text: "● \(running) đang chạy", tint: palette.running))
+            chips.append(HeaderChip(text: L("● \(running) đang chạy", "● \(running) running"), tint: palette.running))
         }
         return chips
     }
@@ -143,7 +143,7 @@ struct SimulatorFoldersView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(palette.drop)
-                TextField("Tìm thư mục, simulator, app…", text: $query)
+                TextField(L("Tìm thư mục, simulator, app…", "Search folders, simulators, apps…"), text: $query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 15, weight: .medium))
                     .focused($isSearchFocused)
@@ -154,7 +154,7 @@ struct SimulatorFoldersView: View {
                         Image(systemName: "xmark.circle.fill").foregroundStyle(palette.text3)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Xóa tìm kiếm")
+                    .accessibilityLabel(L("Xóa tìm kiếm", "Clear search"))
                 }
                 Text("⌘F")
                     .font(.caption.weight(.bold))
@@ -169,7 +169,7 @@ struct SimulatorFoldersView: View {
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(isSearchFocused ? palette.drop : palette.cardRing, lineWidth: isSearchFocused ? 2 : 1))
             .background {
-                Button("Tìm") { isSearchFocused = true }
+                Button(L("Tìm", "Search")) { isSearchFocused = true }
                     .keyboardShortcut("f", modifiers: .command)
                     .opacity(0)
             }
@@ -195,18 +195,18 @@ struct SimulatorFoldersView: View {
 
     private var conflictTitle: String {
         guard let pending = model.pendingDrop else { return "" }
-        return "\(pending.conflicts.count) mục đã có trong \(pending.folder.title)"
+        return L("\(pending.conflicts.count) mục đã có trong \(pending.folder.title)", "\(pending.conflicts.count) items already exist in \(pending.folder.title)")
     }
 
     private var createTitle: String {
         guard let pending = model.pendingCreate else { return "" }
-        return "Tạo thư mục trong \(pending.parent.title)"
+        return L("Tạo thư mục trong \(pending.parent.title)", "New folder in \(pending.parent.title)")
     }
 
     private func conflictMessage(_ pending: SimulatorFoldersModel.PendingDrop) -> String {
         let names = pending.conflicts.prefix(5).map(\.lastPathComponent).joined(separator: ", ")
         let more = pending.conflicts.count > 5 ? "… (+\(pending.conflicts.count - 5))" : ""
-        return "\(names)\(more)\n\nGiữ cả hai: bản mới được đặt tên kiểu \"file 2.pfx\". Thay thế: bản cũ chuyển vào Thùng rác."
+        return L("\(names)\(more)\n\nGiữ cả hai: bản mới được đặt tên kiểu \"file 2.pfx\". Thay thế: bản cũ chuyển vào Thùng rác.", "\(names)\(more)\n\nKeep Both: the new copy gets a name like \"file 2.pfx\". Replace: the old one goes to the Trash.")
     }
 }
 
@@ -281,12 +281,12 @@ private struct DeviceTitle: View {
             if device.isBooted {
                 HStack(spacing: 5) {
                     Circle().fill(Color(hex: 0x10B981)).frame(width: 7, height: 7)
-                    Text("Đang chạy")
+                    Text(L("Đang chạy", "Running"))
                 }
                 .font(.caption.weight(.bold))
                 .foregroundStyle(palette.running)
             } else if let lastUsed = device.lastUsed {
-                Text("Dùng \(lastUsed.relativeVietnamese.lowercased())")
+                Text(L("Dùng \(lastUsed.relativeText.lowercased())", "Used \(lastUsed.relativeText.lowercased())"))
                     .font(.caption)
                     .foregroundStyle(palette.text3)
             }
@@ -321,8 +321,8 @@ private struct DeviceCard: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Tạo thư mục trong \(storage.title)")
-                    .accessibilityLabel("Tạo thư mục trong \(storage.title)")
+                    .help(L("Tạo thư mục trong \(storage.title)", "New folder in \(storage.title)"))
+                    .accessibilityLabel(L("Tạo thư mục trong \(storage.title)", "New folder in \(storage.title)"))
                 }
                 DeviceMenu(section: section)
             }
@@ -343,15 +343,15 @@ private struct DeviceMenu: View {
     var body: some View {
         Menu {
             if let storage = section.localStorage {
-                Button("Tạo thư mục trong \(storage.title)…") { model.startCreate(in: storage) }
-                Button("Mở \(storage.title) trong Finder") { model.open(storage.url) }
+                Button(L("Tạo thư mục trong \(storage.title)…", "New folder in \(storage.title)…")) { model.startCreate(in: storage) }
+                Button(L("Mở \(storage.title) trong Finder", "Open \(storage.title) in Finder")) { model.open(storage.url) }
             } else {
-                Button("Tạo thư mục trong \(section.device.localStorageTitle)…") {
+                Button(L("Tạo thư mục trong \(section.device.localStorageTitle)…", "New folder in \(section.device.localStorageTitle)…")) {
                     Task { await model.prepareAndCreate(on: section.device) }
                 }
                 .disabled(model.preparingDeviceIDs.contains(section.device.id))
             }
-            Button("Mở thư mục simulator trong Finder") { model.open(section.device.url) }
+            Button(L("Mở thư mục simulator trong Finder", "Open simulator folder in Finder")) { model.open(section.device.url) }
         } label: {
             Image(systemName: "ellipsis")
                 .font(.system(size: 14, weight: .bold))
@@ -362,7 +362,7 @@ private struct DeviceMenu: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel("Thêm tùy chọn")
+        .accessibilityLabel(L("Thêm tùy chọn", "More options"))
     }
 }
 
@@ -383,7 +383,7 @@ private struct FolderTile: View {
                     .font(.system(size: 14, weight: .medium, design: .monospaced))
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Text(isTargeted ? "Thả để copy vào đây" : folder.locationTitle)
+                Text(isTargeted ? L("Thả để copy vào đây", "Drop to copy here") : folder.locationTitle)
                     .font(.caption.weight(isTargeted ? .bold : .regular))
                     .foregroundStyle(isTargeted ? palette.dropText : palette.text3)
                     .lineLimit(1)
@@ -391,7 +391,7 @@ private struct FolderTile: View {
             }
             Spacer(minLength: 8)
             if !isTargeted {
-                Text(folder.itemCount == 0 ? "Trống" : "\(folder.itemCount) mục")
+                Text(folder.itemCount == 0 ? L("Trống", "Empty") : L("\(folder.itemCount) mục", "\(folder.itemCount) items"))
                     .font(.caption.weight(.bold))
                     .monospacedDigit()
                     .foregroundStyle(palette.ink(colors))
@@ -419,11 +419,11 @@ private struct FolderTile: View {
         .onTapGesture(count: 2) { model.open(folder.url) }
         .help(folder.url.path)
         .contextMenu {
-            Button("Chọn file để copy vào đây…") { model.chooseFiles(for: folder) }
-            Button(folder.isRoot ? "Tạo thư mục…" : "Tạo thư mục con…") { model.startCreate(in: folder) }
+            Button(L("Chọn file để copy vào đây…", "Choose files to copy here…")) { model.chooseFiles(for: folder) }
+            Button(folder.isRoot ? L("Tạo thư mục…", "New folder…") : L("Tạo thư mục con…", "New subfolder…")) { model.startCreate(in: folder) }
             Divider()
-            Button("Mở trong Finder") { model.open(folder.url) }
-            Button("Sao chép đường dẫn") { model.copyPath(folder) }
+            Button(L("Mở trong Finder", "Open in Finder")) { model.open(folder.url) }
+            Button(L("Sao chép đường dẫn", "Copy path")) { model.copyPath(folder) }
         }
     }
 
@@ -502,7 +502,7 @@ private struct PendingCard: View {
                         Task { await model.prepareAndCreate(on: device) }
                     }
                 } label: {
-                    Label("Tạo thư mục", systemImage: "plus")
+                    Label(L("Tạo thư mục", "New folder"), systemImage: "plus")
                 }
                 .buttonStyle(.primary)
             }
@@ -523,20 +523,20 @@ private struct PendingCard: View {
         .help(device.url.path)
         .contextMenu {
             if let storage = section.localStorage {
-                Button("Mở \(storage.title) trong Finder") { model.open(storage.url) }
+                Button(L("Mở \(storage.title) trong Finder", "Open \(storage.title) in Finder")) { model.open(storage.url) }
             }
-            Button("Mở thư mục simulator trong Finder") { model.open(device.url) }
+            Button(L("Mở thư mục simulator trong Finder", "Open simulator folder in Finder")) { model.open(device.url) }
         }
     }
 
     private var status: String {
-        if isTargeted { return "Thả để copy vào \(device.localStorageTitle)" }
+        if isTargeted { return L("Thả để copy vào \(device.localStorageTitle)", "Drop to copy into \(device.localStorageTitle)") }
         if isPreparing {
-            return device.isBooted ? "Đang mở app Tệp…" : "Đang khởi động simulator và mở app Tệp… (lần đầu khoảng 30 giây)"
+            return device.isBooted ? L("Đang mở app Tệp…", "Opening the Files app…") : L("Đang khởi động simulator và mở app Tệp… (lần đầu khoảng 30 giây)", "Booting the simulator and opening the Files app… (about 30 seconds the first time)")
         }
         if section.localStorage == nil {
-            return "Chưa có \(device.localStorageTitle) – bấm Tạo thư mục, app sẽ tự mở app Tệp một lần"
+            return L("Chưa có \(device.localStorageTitle) – bấm Tạo thư mục, app sẽ tự mở app Tệp một lần", "No \(device.localStorageTitle) yet – press New folder and DiskCleaner opens the Files app once")
         }
-        return "\(device.localStorageTitle) chưa có thư mục nào"
+        return L("\(device.localStorageTitle) chưa có thư mục nào", "\(device.localStorageTitle) has no folders yet")
     }
 }

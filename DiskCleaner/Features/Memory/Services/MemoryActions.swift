@@ -5,7 +5,7 @@ enum MemoryActions {
     /// Plain processes get `SIGTERM`, or `SIGKILL` when forced.
     static func quit(_ consumer: MemoryConsumer, force: Bool) throws {
         guard !consumer.isProtected else {
-            throw RemovalError.command("\(consumer.name) là thành phần hệ thống, không thoát từ đây.")
+            throw RemovalError.command(L("\(consumer.name) là thành phần hệ thống, không thoát từ đây.", "\(consumer.name) is a system component and cannot be quit from here."))
         }
         if let bundleURL = consumer.bundleURL {
             let path = bundleURL.standardizedFileURL.path
@@ -27,7 +27,7 @@ enum MemoryActions {
         let signal = force ? SIGKILL : SIGTERM
         let failed = consumer.pids.filter { kill($0, signal) != 0 }
         if failed.count == consumer.pids.count {
-            throw RemovalError.command("Không gửi được tín hiệu thoát tới \(consumer.name).")
+            throw RemovalError.command(L("Không gửi được tín hiệu thoát tới \(consumer.name).", "Could not send the quit signal to \(consumer.name)."))
         }
     }
 
@@ -37,7 +37,7 @@ enum MemoryActions {
         let script = "do shell script \"/usr/sbin/purge\" with administrator privileges"
         let output = await Shell.run("/usr/bin/osascript", ["-e", script])
         guard output.status == 0 else {
-            throw RemovalError.command(output.errorMessage(fallback: "purge thoát với mã \(output.status)"))
+            throw RemovalError.command(output.errorMessage(fallback: L("purge thoát với mã \(output.status)", "purge exited with code \(output.status)")))
         }
     }
 }

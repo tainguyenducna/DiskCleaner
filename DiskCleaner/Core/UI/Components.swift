@@ -41,6 +41,8 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         StyledButton(configuration: configuration) { palette, isEnabled in
             configuration.label
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .font(.system(size: large ? 15 : 13, weight: .bold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, large ? 22 : 16)
@@ -56,6 +58,8 @@ struct SoftButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         StyledButton(configuration: configuration) { palette, isEnabled in
             configuration.label
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(palette.text)
                 .padding(.horizontal, 14)
@@ -186,15 +190,15 @@ extension Banner where Accessory == EmptyView {
 
 // MARK: - Selection bar
 
-/// Floating bar at the bottom of a list screen: a "Chọn tất cả" box, "Đã chọn x/y mục · size" and
+/// Floating bar at the bottom of a list screen: a L("Chọn tất cả", "Select all") box, "Đã chọn x/y mục · size" and
 /// the destructive action, whose title carries the size it will free ("Xóa · 2,1 GB").
 struct SelectionBar<Accessory: View>: View {
     @Environment(\.palette) private var palette
     let selectedCount: Int
     let totalCount: Int
     let selectedBytes: Int64
-    /// What is counted: "mục", "app"…
-    var unit = "mục"
+    /// What is counted: L("mục", "items"), "app"…
+    var unit = L("mục", "items")
     /// "Xóa", "Gỡ cài đặt"…
     let actionTitle: String
     var isWorking = false
@@ -216,14 +220,14 @@ struct SelectionBar<Accessory: View>: View {
                     Image(systemName: checkboxSymbol)
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(selectedCount > 0 ? palette.accent.end : palette.text3)
-                    Text("Chọn tất cả").font(.system(size: 13, weight: .semibold))
+                    Text(L("Chọn tất cả", "Select all")).font(.system(size: 13, weight: .semibold))
                 }
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(totalCount == 0)
             .help(selectAllHelp ?? "")
-            .accessibilityLabel(allSelected ? "Bỏ chọn tất cả" : "Chọn tất cả")
+            .accessibilityLabel(allSelected ? L("Bỏ chọn tất cả", "Deselect all") : L("Chọn tất cả", "Select all"))
 
             Text(summary)
                 .font(.callout)
@@ -235,7 +239,7 @@ struct SelectionBar<Accessory: View>: View {
             accessory
             if isWorking {
                 ProgressView().controlSize(.small)
-                Text("Đang xóa…").foregroundStyle(palette.text2)
+                Text(L("Đang xóa…", "Deleting…")).foregroundStyle(palette.text2)
             }
             Button(action: action) {
                 Label(buttonTitle, systemImage: "trash")
@@ -260,17 +264,17 @@ struct SelectionBar<Accessory: View>: View {
     }
 
     private var summary: String {
-        let base = "Đã chọn \(selectedCount)/\(totalCount) \(unit)"
+        let base = L("Đã chọn \(selectedCount)/\(totalCount) \(unit)", "Selected \(selectedCount)/\(totalCount) \(unit)")
         return selectedCount == 0 ? base : "\(base) · \(selectedBytes.formattedBytes)"
     }
 
     private var buttonTitle: String {
-        selectedCount == 0 ? "Chưa chọn mục nào" : "\(actionTitle) · \(selectedBytes.formattedBytes)"
+        selectedCount == 0 ? L("Chưa chọn mục nào", "Nothing selected") : "\(actionTitle) · \(selectedBytes.formattedBytes)"
     }
 }
 
 extension SelectionBar where Accessory == EmptyView {
-    init(selectedCount: Int, totalCount: Int, selectedBytes: Int64, unit: String = "mục", actionTitle: String,
+    init(selectedCount: Int, totalCount: Int, selectedBytes: Int64, unit: String = L("mục", "items"), actionTitle: String,
          isWorking: Bool = false, isActionDisabled: Bool = false, selectAllHelp: String? = nil,
          setAllSelected: @escaping (Bool) -> Void, action: @escaping () -> Void) {
         self.init(selectedCount: selectedCount, totalCount: totalCount, selectedBytes: selectedBytes, unit: unit,
@@ -394,18 +398,19 @@ struct ReportView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Đã xong").font(.title2.bold())
-            Text("Xử lý thành công \(report.succeededCount) mục.")
+            Text(L("Đã xong", "Done")).font(.title2.bold())
+            Text(L("Xử lý thành công \(report.succeededCount) mục.", "\(report.succeededCount) items processed."))
             if let note = report.note {
                 Text(note)
             }
             if let freed = report.freedBytes {
-                Text("Dung lượng trống thay đổi: \(freed >= 0 ? "+" : "")\(freed.formattedBytes)")
-                Text("macOS có thể cần vài phút mới cập nhật đúng con số này.")
+                let change = "\(freed >= 0 ? "+" : "")\(freed.formattedBytes)"
+                Text(L("Dung lượng trống thay đổi: \(change)", "Free space change: \(change)"))
+                Text(L("macOS có thể cần vài phút mới cập nhật đúng con số này.", "macOS may take a few minutes to show the exact figure."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             if !report.failures.isEmpty {
-                Text("Lỗi (\(report.failures.count))").font(.headline).foregroundStyle(.red)
+                Text(L("Lỗi (\(report.failures.count))", "Errors (\(report.failures.count))")).font(.headline).foregroundStyle(.red)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 6) {
                         ForEach(report.failures) { failure in
@@ -437,9 +442,26 @@ struct AppIcon: View {
     let size: CGFloat
 
     var body: some View {
-        Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
-            .resizable()
-            .interpolation(.high)
+        if DemoMode.isOn && !FileManager.default.fileExists(atPath: url.path) {
+            initialsTile
+        } else {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+        }
+    }
+
+    /// Sample apps in demo mode do not exist: a coloured tile with the name's initials.
+    private var initialsTile: some View {
+        let name = url.deletingPathExtension().lastPathComponent
+        let initials = name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
+        return Text(initials.uppercased())
+            .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
+            .foregroundStyle(.white)
+            .frame(width: size * 0.84, height: size * 0.84)
+            .background(GradientPair.stable(for: name).linear,
+                        in: RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
             .frame(width: size, height: size)
     }
 }
@@ -494,7 +516,7 @@ struct ScanPrompt: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
             Button(action: action) {
-                Text("Quét")
+                Text(L("Quét", "Scan"))
                     .font(.system(size: 20, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: 116, height: 116)
@@ -507,7 +529,7 @@ struct ScanPrompt: View {
             .buttonStyle(.plain)
             .keyboardShortcut(.defaultAction)
             .padding(.top, 8)
-            Text("hoặc ⌘R")
+            Text(L("hoặc ⌘R", "or ⌘R"))
                 .font(.caption)
                 .foregroundStyle(palette.text3)
         }
@@ -545,7 +567,7 @@ struct Toast: View {
                 Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(palette.toastText.opacity(0.6))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Đóng")
+            .accessibilityLabel(L("Đóng", "Close"))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

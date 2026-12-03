@@ -35,8 +35,12 @@ final class DerivedDataModel {
         defer { isScanning = false }
 
         refreshXcodeState()
-        let scanner = DerivedDataScanner(root: root)
-        items = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
+        if DemoMode.isOn {
+            items = demoItems()
+        } else {
+            let scanner = DerivedDataScanner(root: root)
+            items = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
+        }
         selection.formIntersection(items.map(\.id))
         hasScanned = true
         scannedAt = Date()
@@ -52,6 +56,7 @@ final class DerivedDataModel {
     }
 
     func refreshXcodeState() {
+        guard !DemoMode.isOn else { isXcodeRunning = false; return }
         isXcodeRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dt.Xcode").isEmpty
     }
 
@@ -60,6 +65,7 @@ final class DerivedDataModel {
     func deleteSelected() async {
         let targets = selectedItems
         guard !targets.isEmpty, !isDeleting else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         isDeleting = true
         defer { isDeleting = false }
 

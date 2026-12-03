@@ -13,8 +13,8 @@ struct MenuBarPanel: View {
                 provider.makeMenuBarSection()
             }
             Divider()
-            Toggle("Hiện trên thanh menu", isOn: state.showMenuBarBinding)
-            Toggle("Mở cùng macOS", isOn: Binding(
+            Toggle(L("Hiện trên thanh menu", "Show in menu bar"), isOn: state.showMenuBarBinding)
+            Toggle(L("Mở cùng macOS", "Open at login"), isOn: Binding(
                 get: { launchAtLogin },
                 set: { newValue in
                     do {
@@ -31,13 +31,13 @@ struct MenuBarPanel: View {
             }
             Divider()
             HStack {
-                Button("Mở DiskCleaner") {
+                Button(L("Mở DiskCleaner", "Open DiskCleaner")) {
                     openWindow(id: DiskCleanerApp.mainWindowID)
                     state.show(featureID: state.menuBarProvider?.id)
                 }
                 .keyboardShortcut(.defaultAction)
                 Spacer()
-                Button("Thoát") { NSApp.terminate(nil) }
+                Button(L("Thoát", "Quit")) { NSApp.terminate(nil) }
             }
         }
         .toggleStyle(.checkbox)
@@ -52,8 +52,19 @@ struct ThemeMenu: View {
     let state: AppState
 
     var body: some View {
-        Picker("Giao diện", selection: state.themeBinding) {
+        Picker(L("Giao diện", "Appearance"), selection: state.themeBinding) {
             ForEach(ThemeMode.allCases) { Text($0.title).tag($0) }
+        }
+    }
+}
+
+/// "View → Ngôn ngữ" submenu.
+struct LanguageMenu: View {
+    let state: AppState
+
+    var body: some View {
+        Picker(L("Ngôn ngữ", "Language"), selection: state.languageBinding) {
+            ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
         }
     }
 }
@@ -65,7 +76,7 @@ struct MenuBarToggle: View {
 
     var body: some View {
         if FeatureFlags.backgroundMonitoring {
-            Toggle("Hiện % RAM trên thanh menu", isOn: state.showMenuBarBinding)
+            Toggle(L("Hiện % RAM trên thanh menu", "Show RAM % in menu bar"), isOn: state.showMenuBarBinding)
         }
     }
 }

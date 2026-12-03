@@ -24,9 +24,9 @@ extension String {
 }
 
 extension Date {
-    /// "3 tháng trước"
-    var relativeVietnamese: String {
-        formatted(.relative(presentation: .named).locale(Locale(identifier: "vi_VN")))
+    /// "3 tháng trước" / "3 months ago", in the app's language.
+    var relativeText: String {
+        formatted(.relative(presentation: .named).locale(Localization.shared.language.locale))
     }
 }
 
@@ -34,8 +34,9 @@ extension Date {
     /// When a scan ran: "Quét lúc 10:24" today, "Quét lúc 10:24 · 02/12" on another day.
     var scanTimeText: String {
         let time = Self.fixedFormat("HH:mm").string(from: self)
-        guard !Calendar.current.isDateInToday(self) else { return "Quét lúc \(time)" }
-        return "Quét lúc \(time) · \(Self.fixedFormat("dd/MM").string(from: self))"
+        guard !Calendar.current.isDateInToday(self) else { return L("Quét lúc \(time)", "Scanned at \(time)") }
+        let day = Self.fixedFormat("dd/MM").string(from: self)
+        return L("Quét lúc \(time) · \(day)", "Scanned at \(time) · \(day)")
     }
 
     private static func fixedFormat(_ format: String) -> DateFormatter {

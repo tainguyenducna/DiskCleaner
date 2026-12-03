@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class SystemCleanupFeature: Feature {
     let id = "system-cleanup"
-    let title = "Dọn hệ thống"
+    var title: String { L("Dọn hệ thống", "System Cleanup") }
     let systemImage = "sparkles"
     let group = SidebarGroup.cleanup
     let colors = GradientPair.green

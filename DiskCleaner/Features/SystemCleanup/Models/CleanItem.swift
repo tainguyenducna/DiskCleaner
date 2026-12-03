@@ -10,15 +10,15 @@ enum CleanGroup: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .safe: "An toàn – tự tạo lại được"
-        case .review: "Cần cân nhắc – có dữ liệu"
+        case .safe: L("An toàn – tự tạo lại được", "Safe – rebuilt automatically")
+        case .review: L("Cần cân nhắc – có dữ liệu", "Review – contains data")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .safe: "Xóa vĩnh viễn."
-        case .review: "File chuyển vào Thùng rác. Simulator, runtime và Thùng rác thì xóa hẳn."
+        case .safe: L("Xóa vĩnh viễn.", "Deleted permanently.")
+        case .review: L("File chuyển vào Thùng rác. Simulator, runtime và Thùng rác thì xóa hẳn.", "Files go to the Trash. Simulators, runtimes and the Trash are deleted for good.")
         }
     }
 }

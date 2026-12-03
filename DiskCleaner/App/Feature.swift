@@ -9,10 +9,10 @@ enum SidebarGroup: Int, CaseIterable, Comparable {
 
     var title: String {
         switch self {
-        case .cleanup: "Dọn dẹp"
-        case .apps: "Ứng dụng"
-        case .developer: "Lập trình"
-        case .performance: "Hiệu năng"
+        case .cleanup: L("Dọn dẹp", "Cleanup")
+        case .apps: L("Ứng dụng", "Apps")
+        case .developer: L("Lập trình", "Developer")
+        case .performance: L("Hiệu năng", "Performance")
         }
     }
 

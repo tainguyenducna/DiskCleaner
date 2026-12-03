@@ -10,13 +10,13 @@ struct LeftoversView: View {
 
         VStack(spacing: 0) {
             FeatureHeader(
-                title: "Rác app đã gỡ",
-                subtitle: "File còn sót trong ~/Library của các app không còn trên máy.",
+                title: L("Rác app đã gỡ", "App Leftovers"),
+                subtitle: L("File còn sót trong ~/Library của các app không còn trên máy.", "Files left in ~/Library by apps no longer on this Mac."),
                 systemImage: "trash.slash",
                 chips: headerChips
             )
             Banner(
-                text: "File trong ~/Library của các app không còn cài trên máy, nhận diện theo bundle ID. Kiểm tra trước khi xóa: dữ liệu chuyển vào Thùng rác, cache và log thì xóa hẳn.",
+                text: L("File trong ~/Library của các app không còn cài trên máy, nhận diện theo bundle ID. Kiểm tra trước khi xóa: dữ liệu chuyển vào Thùng rác, cache và log thì xóa hẳn.", "Files in ~/Library of apps that are no longer installed, found by bundle ID. Check before deleting: data goes to the Trash, caches and logs are deleted for good."),
                 systemImage: "info.circle.fill",
                 tint: .blue
             )
@@ -31,16 +31,16 @@ struct LeftoversView: View {
             .overlay {
                 if model.leftovers.isEmpty {
                     if model.isScanning {
-                        ProgressView("Đang quét…")
+                        ProgressView(L("Đang quét…", "Scanning…"))
                     } else if !model.hasScanned {
                         ScanPrompt(
-                            title: "Chưa quét",
-                            message: "Bấm Quét để tìm file trong ~/Library của các app không còn cài trên máy."
+                            title: L("Chưa quét", "Not scanned yet"),
+                            message: L("Bấm Quét để tìm file trong ~/Library của các app không còn cài trên máy.", "Press Scan to find files in ~/Library of apps that are no longer installed.")
                         ) {
                             Task { await model.scan() }
                         }
                     } else {
-                        ContentUnavailableView("Không có rác của app đã gỡ", systemImage: "sparkles")
+                        ContentUnavailableView(L("Không có rác của app đã gỡ", "No leftovers from removed apps"), systemImage: "sparkles")
                     }
                 }
             }
@@ -51,11 +51,11 @@ struct LeftoversView: View {
                     selectedCount: selected.count,
                     totalCount: model.leftovers.count,
                     selectedBytes: selected.reduce(0) { $0 + $1.sizeBytes },
-                    unit: "app",
-                    actionTitle: "Xóa",
+                    unit: L("app", "apps"),
+                    actionTitle: L("Xóa", "Delete"),
                     isWorking: model.isWorking,
                     isActionDisabled: model.isScanning,
-                    selectAllHelp: "Không chọn các mục có cùng nhà phát triển với app đang cài",
+                    selectAllHelp: L("Không chọn các mục có cùng nhà phát triển với app đang cài", "Skips items from the same developer as an installed app"),
                     setAllSelected: { selectAll in
                         model.leftoverSelection = selectAll
                             ? Set(model.leftovers.filter { $0.sameVendorApp == nil }.map(\.id))
@@ -73,7 +73,7 @@ struct LeftoversView: View {
                 Button {
                     Task { await model.scan() }
                 } label: {
-                    Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
+                    Label(model.hasScanned ? L("Quét lại", "Rescan") : L("Quét", "Scan"), systemImage: "arrow.clockwise")
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.isScanning)
@@ -81,11 +81,11 @@ struct LeftoversView: View {
         }
         .disabled(model.isWorking)
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
-            Button("Xóa", role: .destructive) {
+            Button(L("Xóa", "Delete"), role: .destructive) {
                 Task { await model.removeSelectedLeftovers() }
             }
         } message: {
-            Text("Dữ liệu chuyển vào Thùng rác, cache và log bị xóa vĩnh viễn.")
+            Text(L("Dữ liệu chuyển vào Thùng rác, cache và log bị xóa vĩnh viễn.", "Data goes to the Trash; caches and logs are deleted permanently."))
         }
         .sheet(item: $model.report) { report in
             ReportView(report: report)
@@ -94,13 +94,13 @@ struct LeftoversView: View {
 
     private var headerChips: [HeaderChip] {
         guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
-        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.leftovers.count) app · \(model.leftoversSize.formattedBytes)")]
+        return [HeaderChip(text: L("\(scannedAt.scanTimeText) · \(model.leftovers.count) app · \(model.leftoversSize.formattedBytes)", "\(scannedAt.scanTimeText) · \(model.leftovers.count) apps · \(model.leftoversSize.formattedBytes)"))]
     }
 
     private var confirmTitle: String {
         let selected = model.selectedLeftovers
         let files = selected.reduce(0) { $0 + $1.files.count }
-        return "Xóa \(files) mục của \(selected.count) app (\(selected.reduce(0) { $0 + $1.sizeBytes }.formattedBytes))?"
+        return L("Xóa \(files) mục của \(selected.count) app (\(selected.reduce(0) { $0 + $1.sizeBytes }.formattedBytes))?", "Delete \(files) items of \(selected.count) apps (\(selected.reduce(0) { $0 + $1.sizeBytes }.formattedBytes))?")
     }
 }
 
@@ -129,7 +129,7 @@ private struct LeftoverRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     if let app = group.sameVendorApp {
-                        Text("Cùng nhà phát triển với \(app) – có thể là dữ liệu dùng chung, kiểm tra trước khi xóa")
+                        Text(L("Cùng nhà phát triển với \(app) – có thể là dữ liệu dùng chung, kiểm tra trước khi xóa", "Same developer as \(app) – may be shared data, check before deleting"))
                             .font(.caption)
                             .foregroundStyle(.orange)
                     }
@@ -146,6 +146,6 @@ private struct LeftoverRow: View {
 
     private var kindsSummary: String {
         let kinds = RelatedFileKind.allCases.filter { kind in group.files.contains { $0.kind == kind } }
-        return "\(group.files.count) mục · " + kinds.map(\.title).joined(separator: ", ")
+        return L("\(group.files.count) mục · ", "\(group.files.count) items · ") + kinds.map(\.title).joined(separator: ", ")
     }
 }

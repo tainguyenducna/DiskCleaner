@@ -10,18 +10,18 @@ struct MemoryMenuBarSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let snapshot = model.snapshot {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Bộ nhớ RAM").font(.headline)
+                    Text(L("Bộ nhớ RAM", "Memory")).font(.headline)
                     Spacer()
                     PressureBadge(pressure: snapshot.pressure)
                 }
                 MemoryUsageBar(snapshot: snapshot, height: 10)
-                Text("\(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory) đang dùng · swap \(snapshot.swapUsed.formattedMemory)")
+                Text(L("\(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory) đang dùng · swap \(snapshot.swapUsed.formattedMemory)", "\(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory) used · swap \(snapshot.swapUsed.formattedMemory)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
 
-            Text("Dùng nhiều RAM nhất").font(.subheadline.weight(.semibold))
+            Text(L("Dùng nhiều RAM nhất", "Top memory users")).font(.subheadline.weight(.semibold))
             let top = model.topConsumers(5)
             if top.isEmpty {
                 ProgressView().controlSize(.small)
@@ -36,15 +36,15 @@ struct MemoryMenuBarSection: View {
                     Text(consumer.name).lineLimit(1)
                     Spacer()
                     Text(consumer.footprint.formattedMemory).monospacedDigit().foregroundStyle(.secondary)
-                    Button("Thoát") { Task { await model.quit(consumer, force: false) } }
+                    Button(L("Thoát", "Quit")) { Task { await model.quit(consumer, force: false) } }
                         .controlSize(.small)
                 }
             }
 
-            Toggle("Thông báo khi RAM căng", isOn: $model.alertsEnabled)
+            Toggle(L("Thông báo khi RAM căng", "Notify on memory pressure"), isOn: $model.alertsEnabled)
                 .toggleStyle(.checkbox)
             if model.alertsEnabled && !model.notificationsAllowed {
-                Text("macOS đang chặn thông báo của DiskCleaner (System Settings → Notifications).")
+                Text(L("macOS đang chặn thông báo của DiskCleaner (System Settings → Notifications).", "macOS is blocking DiskCleaner's notifications (System Settings → Notifications)."))
                     .font(.caption)
                     .foregroundStyle(.orange)
             }

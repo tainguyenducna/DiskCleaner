@@ -54,6 +54,11 @@ final class MemoryModel {
     /// the readings.
     func monitorStats() async {
         guard !isMonitoringStats else { return }
+        if DemoMode.isOn {
+            history = Self.demoHistory()
+            snapshot = history.last
+            return
+        }
         isMonitoringStats = true
         defer { isMonitoringStats = false }
 
@@ -72,6 +77,10 @@ final class MemoryModel {
 
     /// Per-process figures, only while the memory screen is visible.
     func monitorProcesses() async {
+        if DemoMode.isOn {
+            consumers = Self.demoConsumers()
+            return
+        }
         while !Task.isCancelled {
             await refreshProcesses()
             try? await Task.sleep(for: Self.processInterval)
@@ -111,7 +120,7 @@ final class MemoryModel {
         await refreshProcesses()
         await UserNotifier.post(
             identifier: "memory.pressure",
-            title: "RAM đang căng – áp lực \(snapshot.pressure.title.lowercased())",
+            title: L("RAM đang căng – áp lực \(snapshot.pressure.title.lowercased())", "RAM under pressure – \(snapshot.pressure.title.lowercased()) pressure"),
             body: Self.alertBody(snapshot, top: topConsumers(3)),
             featureID: featureID
         )
@@ -119,11 +128,12 @@ final class MemoryModel {
 
     /// "Đang dùng 20 GB / 24 GB, swap 3 GB. Dùng nhiều nhất: Chrome 5,4 GB, Code 4,8 GB."
     static func alertBody(_ snapshot: MemorySnapshot, top: [MemoryConsumer]) -> String {
-        var body = "Đang dùng \(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory)"
+        var body = L("Đang dùng \(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory)", "Using \(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory)")
         if snapshot.swapUsed > 0 { body += ", swap \(snapshot.swapUsed.formattedMemory)" }
         body += "."
         if !top.isEmpty {
-            body += " Dùng nhiều nhất: " + top.map { "\($0.name) \($0.footprint.formattedMemory)" }.joined(separator: ", ") + "."
+            let list = top.map { "\($0.name) \($0.footprint.formattedMemory)" }.joined(separator: ", ")
+            body += L(" Dùng nhiều nhất: \(list).", " Top users: \(list).")
         }
         return body
     }
@@ -131,6 +141,7 @@ final class MemoryModel {
     // MARK: - Actions
 
     func quit(_ consumer: MemoryConsumer, force: Bool) async {
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         do {
             try MemoryActions.quit(consumer, force: force)
             // Give the app a moment to exit before the list refreshes.
@@ -143,6 +154,7 @@ final class MemoryModel {
 
     func purge() async {
         guard !isPurging else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         isPurging = true
         defer { isPurging = false }
 
@@ -153,11 +165,13 @@ final class MemoryModel {
             var report = OperationReport(succeededCount: 1, freedBytes: nil, failures: [])
             if let before, let after = snapshot {
                 let released = Int64(clamping: after.free) - Int64(clamping: before.free)
-                report.note = "RAM trống thay đổi: \(released >= 0 ? "+" : "-")\(UInt64(released.magnitude).formattedMemory). macOS sẽ dần nạp lại cache khi cần."
+                let change = "\(released >= 0 ? "+" : "-")\(UInt64(released.magnitude).formattedMemory)"
+                report.note = L("RAM trống thay đổi: \(change). macOS sẽ dần nạp lại cache khi cần.",
+                                "Free RAM change: \(change). macOS refills the cache as needed.")
             }
             self.report = report
         } catch {
-            report = .failure("Giải phóng cache RAM", error.localizedDescription)
+            report = .failure(L("Giải phóng cache RAM", "Free RAM cache"), error.localizedDescription)
         }
     }
 }

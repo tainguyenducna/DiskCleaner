@@ -7,7 +7,7 @@ enum FilesAppSetupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .command(let message): message
-        case .timedOut(let title): "Đã mở app Tệp nhưng chưa thấy mục \"\(title)\". Mở app Tệp trong simulator rồi bấm Quét lại."
+        case .timedOut(let title): L("Đã mở app Tệp nhưng chưa thấy mục \"\(title)\". Mở app Tệp trong simulator rồi bấm Quét lại.", "The Files app opened but \"\(title)\" has not appeared yet. Open the Files app in the simulator, then press Rescan.")
         }
     }
 }
@@ -60,7 +60,7 @@ enum FilesAppSetup {
     private static func simctl(_ arguments: [String]) async throws {
         let output = await Shell.run(Shell.xcrun, ["simctl"] + arguments)
         guard output.status == 0 else {
-            throw FilesAppSetupError.command(output.errorMessage(fallback: "simctl thoát với mã \(output.status)"))
+            throw FilesAppSetupError.command(output.errorMessage(fallback: L("simctl thoát với mã \(output.status)", "simctl exited with code \(output.status)")))
         }
     }
 }

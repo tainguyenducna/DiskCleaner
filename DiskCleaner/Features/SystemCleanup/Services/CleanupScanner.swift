@@ -79,7 +79,7 @@ struct CleanupScanner: Sendable {
                 category: folderScan.category,
                 group: isNewest ? .review : folderScan.group,
                 sizeBytes: size,
-                note: isNewest ? "Bản mới nhất – Xcode sẽ tải lại khi cắm thiết bị chạy bản này" : nil
+                note: isNewest ? L("Bản mới nhất – Xcode sẽ tải lại khi cắm thiết bị chạy bản này", "Newest version – Xcode downloads it again when a device on it is plugged in") : nil
             )
         }
     }
@@ -94,9 +94,9 @@ struct CleanupScanner: Sendable {
         let trash = URL(fileURLWithPath: home).appendingPathComponent(".Trash")
         let base = CleanItem(
             id: "trash",
-            title: "Thùng rác",
+            title: L("Thùng rác", "Trash"),
             detail: "~/.Trash",
-            category: "Hệ thống",
+            category: L("Hệ thống", "System"),
             group: .review,
             sizeBytes: 0,
             action: .file(.emptyFolder(trash))
@@ -106,7 +106,7 @@ struct CleanupScanner: Sendable {
             at: trash, includingPropertiesForKeys: nil, options: []
         ) else {
             var item = base
-            item.note = "Cần cấp Full Disk Access cho DiskCleaner để đọc Thùng rác"
+            item.note = L("Cần cấp Full Disk Access cho DiskCleaner để đọc Thùng rác", "DiskCleaner needs Full Disk Access to read the Trash")
             item.isAccessible = false
             return item
         }
@@ -116,7 +116,7 @@ struct CleanupScanner: Sendable {
         return CleanItem(
             id: base.id, title: base.title, detail: base.detail, category: base.category,
             group: base.group, sizeBytes: total, action: base.action,
-            note: "Xóa vĩnh viễn \(contents.count) mục trong Thùng rác"
+            note: L("Xóa vĩnh viễn \(contents.count) mục trong Thùng rác", "Permanently delete \(contents.count) items in the Trash")
         )
     }
 }

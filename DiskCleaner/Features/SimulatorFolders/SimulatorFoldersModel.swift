@@ -10,9 +10,9 @@ final class SimulatorFoldersModel {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .files: "App Tệp"
-            case .apps: "Documents của app"
-            case .all: "Tất cả"
+            case .files: L("App Tệp", "Files app")
+            case .apps: L("Documents của app", "App Documents")
+            case .all: L("Tất cả", "All")
             }
         }
     }
@@ -71,6 +71,11 @@ final class SimulatorFoldersModel {
         isScanning = true
         defer { isScanning = false }
 
+        if DemoMode.isOn {
+            (devices, folders) = Self.demoData(developerRoot: developerRoot)
+            hasScanned = true
+            return
+        }
         let scanner = SimulatorFolderScanner(developerRoot: developerRoot)
         let result = await Task.detached(priority: .userInitiated) { scanner.scan() }.value
         devices = result.devices
@@ -149,13 +154,14 @@ final class SimulatorFoldersModel {
 
     func create(_ pending: PendingCreate) {
         pendingCreate = nil
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         do {
             let folder = try SimulatorFileCopier.createFolder(named: newFolderName, in: pending.parent.url)
             refresh(pending.parent.device)
-            notice = Notice(text: "Đã tạo \(folder.lastPathComponent) trong \(pending.parent.title) – \(pending.parent.device.name)",
+            notice = Notice(text: L("Đã tạo \(folder.lastPathComponent) trong \(pending.parent.title) – \(pending.parent.device.name)", "Created \(folder.lastPathComponent) in \(pending.parent.title) – \(pending.parent.device.name)"),
                             reveal: [folder])
         } catch {
-            report = .failure("Không tạo được thư mục", error.localizedDescription)
+            report = .failure(L("Không tạo được thư mục", "Could not create the folder"), error.localizedDescription)
         }
     }
 
@@ -163,6 +169,7 @@ final class SimulatorFoldersModel {
     /// asks for the name of the first folder.
     func prepareAndCreate(on device: SimulatorDevice) async {
         guard !preparingDeviceIDs.contains(device.id) else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         preparingDeviceIDs.insert(device.id)
         defer { preparingDeviceIDs.remove(device.id) }
 
@@ -172,7 +179,7 @@ final class SimulatorFoldersModel {
             refresh(device)
             startCreate(in: storage)
         } catch {
-            report = .failure("Không tạo được mục \"\(device.localStorageTitle)\" trên \(device.name)", error.localizedDescription)
+            report = .failure(L("Không tạo được mục \"\(device.localStorageTitle)\" trên \(device.name)", "Could not create \"\(device.localStorageTitle)\" on \(device.name)"), error.localizedDescription)
         }
     }
 
@@ -182,6 +189,7 @@ final class SimulatorFoldersModel {
     func drop(_ sources: [URL], on folder: SimulatorFolder) {
         let sources = sources.filter(\.isFileURL)
         guard !sources.isEmpty, !isCopying else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         let conflicts = SimulatorFileCopier.conflicts(sources, in: folder.url)
         if conflicts.isEmpty {
             Task { await copy(sources, to: folder, policy: .keepBoth) }
@@ -201,8 +209,8 @@ final class SimulatorFoldersModel {
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
-        panel.prompt = "Copy vào đây"
-        panel.message = "Copy vào \(folder.title) – \(folder.device.name)"
+        panel.prompt = L("Copy vào đây", "Copy Here")
+        panel.message = L("Copy vào \(folder.title) – \(folder.device.name)", "Copy into \(folder.title) – \(folder.device.name)")
         guard panel.runModal() == .OK else { return }
         drop(panel.urls, on: folder)
     }
@@ -223,8 +231,8 @@ final class SimulatorFoldersModel {
 
         refresh(folder.device)
         if !copied.isEmpty {
-            let what = copied.count == 1 ? copied[0].lastPathComponent : "\(copied.count) mục"
-            notice = Notice(text: "Đã copy \(what) vào \(folder.title) – \(folder.device.name)", reveal: copied)
+            let what = copied.count == 1 ? copied[0].lastPathComponent : L("\(copied.count) mục", "\(copied.count) items")
+            notice = Notice(text: L("Đã copy \(what) vào \(folder.title) – \(folder.device.name)", "Copied \(what) into \(folder.title) – \(folder.device.name)"), reveal: copied)
         }
         if !failures.isEmpty {
             report = OperationReport(succeededCount: copied.count, freedBytes: nil, failures: failures)

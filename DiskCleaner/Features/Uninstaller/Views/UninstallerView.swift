@@ -10,15 +10,15 @@ struct UninstallerView: View {
 
         VStack(spacing: 0) {
             FeatureHeader(
-                title: "Gỡ ứng dụng",
-                subtitle: "Gỡ app cùng dữ liệu và cache của nó trong ~/Library.",
+                title: L("Gỡ ứng dụng", "Uninstaller"),
+                subtitle: L("Gỡ app cùng dữ liệu và cache của nó trong ~/Library.", "Remove apps together with their data and caches in ~/Library."),
                 systemImage: "square.grid.2x2",
                 chips: headerChips
             )
             if !model.hasScanned && !model.isScanning {
                 ScanPrompt(
-                    title: "Chưa quét ứng dụng",
-                    message: "Bấm Quét để liệt kê ứng dụng đã cài cùng dữ liệu và cache của chúng trong ~/Library."
+                    title: L("Chưa quét ứng dụng", "Apps not scanned yet"),
+                    message: L("Bấm Quét để liệt kê ứng dụng đã cài cùng dữ liệu và cache của chúng trong ~/Library.", "Press Scan to list installed apps with their data and caches in ~/Library.")
                 ) {
                     Task { await model.scan() }
                 }
@@ -26,7 +26,7 @@ struct UninstallerView: View {
                 splitView
             }
         }
-        .searchable(text: $model.searchText, placement: .toolbar, prompt: "Tìm ứng dụng")
+        .searchable(text: $model.searchText, placement: .toolbar, prompt: L("Tìm ứng dụng", "Search apps"))
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 if model.isScanning && !model.apps.isEmpty {
@@ -35,7 +35,7 @@ struct UninstallerView: View {
                 Button {
                     Task { await model.scan() }
                 } label: {
-                    Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
+                    Label(model.hasScanned ? L("Quét lại", "Rescan") : L("Quét", "Scan"), systemImage: "arrow.clockwise")
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.isScanning)
@@ -43,7 +43,7 @@ struct UninstallerView: View {
         }
         .disabled(model.isWorking)
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
-            Button(isUninstall ? "Gỡ cài đặt" : "Xóa", role: .destructive) {
+            Button(isUninstall ? L("Gỡ cài đặt", "Uninstall") : L("Xóa", "Delete"), role: .destructive) {
                 Task { await model.removeSelectedFiles() }
             }
         } message: {
@@ -66,7 +66,7 @@ struct UninstallerView: View {
                 } else if model.isScanning {
                     Color.clear
                 } else {
-                    ContentUnavailableView("Chọn một ứng dụng", systemImage: "app.dashed")
+                    ContentUnavailableView(L("Chọn một ứng dụng", "Select an app"), systemImage: "app.dashed")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -79,7 +79,7 @@ struct UninstallerView: View {
     private var headerChips: [HeaderChip] {
         guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
         let total = model.apps.reduce(0) { $0 + $1.totalSize }
-        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.apps.count) app · \(total.formattedBytes)")]
+        return [HeaderChip(text: L("\(scannedAt.scanTimeText) · \(model.apps.count) app · \(total.formattedBytes)", "\(scannedAt.scanTimeText) · \(model.apps.count) apps · \(total.formattedBytes)"))]
     }
 
     private var isUninstall: Bool {
@@ -89,7 +89,7 @@ struct UninstallerView: View {
     private var confirmTitle: String {
         let size = model.selectedFiles.reduce(0) { $0 + $1.sizeBytes }.formattedBytes
         let name = model.selectedApp?.name ?? ""
-        return isUninstall ? "Gỡ \(name) (\(size))?" : "Xóa \(model.selectedFiles.count) mục dữ liệu của \(name) (\(size))?"
+        return isUninstall ? L("Gỡ \(name) (\(size))?", "Uninstall \(name) (\(size))?") : L("Xóa \(model.selectedFiles.count) mục dữ liệu của \(name) (\(size))?", "Delete \(model.selectedFiles.count) data items of \(name) (\(size))?")
     }
 
     private var confirmMessage: String {
@@ -97,9 +97,9 @@ struct UninstallerView: View {
         let permanent = files.filter { $0.kind.removesPermanently }.count
         let trashed = files.count - permanent
         var lines: [String] = []
-        if trashed > 0 { lines.append("\(trashed) mục chuyển vào Thùng rác, có thể khôi phục lại.") }
-        if permanent > 0 { lines.append("\(permanent) mục cache/log bị xóa vĩnh viễn.") }
-        if isUninstall { lines.append("App cài từ App Store hoặc bộ cài có thể cần nhập mật khẩu quản trị.") }
+        if trashed > 0 { lines.append(L("\(trashed) mục chuyển vào Thùng rác, có thể khôi phục lại.", "\(trashed) items go to the Trash and can be restored.")) }
+        if permanent > 0 { lines.append(L("\(permanent) mục cache/log bị xóa vĩnh viễn.", "\(permanent) cache/log items are deleted permanently.")) }
+        if isUninstall { lines.append(L("App cài từ App Store hoặc bộ cài có thể cần nhập mật khẩu quản trị.", "Apps from the App Store or an installer may ask for an administrator password.")) }
         return lines.joined(separator: "\n")
     }
 }
@@ -129,7 +129,7 @@ private struct AppListPane: View {
             .overlay {
                 if apps.isEmpty {
                     if model.isScanning {
-                        ProgressView("Đang quét…")
+                        ProgressView(L("Đang quét…", "Scanning…"))
                     } else {
                         ContentUnavailableView.search
                     }
@@ -138,17 +138,17 @@ private struct AppListPane: View {
 
             Divider()
             HStack {
-                Text("\(apps.count) app · \(apps.reduce(0) { $0 + $1.totalSize }.formattedBytes)")
+                Text(L("\(apps.count) app · \(apps.reduce(0) { $0 + $1.totalSize }.formattedBytes)", "\(apps.count) apps · \(apps.reduce(0) { $0 + $1.totalSize }.formattedBytes)"))
                     .monospacedDigit()
                     .lineLimit(1)
                 Spacer()
-                Picker("Sắp xếp", selection: $model.sort) {
+                Picker(L("Sắp xếp", "Sort"), selection: $model.sort) {
                     ForEach(AppSort.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .fixedSize()
-                .help("Sắp xếp")
+                .help(L("Sắp xếp", "Sort"))
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -170,7 +170,7 @@ private struct AppRow: View {
                     Text(app.name).fontWeight(.medium).lineLimit(1)
                     if isRunning {
                         Circle().fill(.green).frame(width: 6, height: 6)
-                            .help("Đang chạy")
+                            .help(L("Đang chạy", "Running"))
                     }
                 }
                 Text(app.lastUsedText)
@@ -202,11 +202,11 @@ private struct AppDetailPane: View {
             header
             if isRunning {
                 Banner(
-                    text: "\(app.name) đang chạy. Thoát app trước khi gỡ hoặc xóa dữ liệu.",
+                    text: L("\(app.name) đang chạy. Thoát app trước khi gỡ hoặc xóa dữ liệu.", "\(app.name) is running. Quit it before uninstalling or deleting its data."),
                     systemImage: "exclamationmark.triangle.fill",
                     tint: .orange
                 ) {
-                    Button("Thoát app") { model.quit(app) }
+                    Button(L("Thoát app", "Quit app")) { model.quit(app) }
                 }
             }
             quickSelect
@@ -223,16 +223,16 @@ private struct AppDetailPane: View {
                 status
                 HStack(spacing: 6) {
                     if let version = app.version {
-                        Text("Phiên bản \(version)").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Phiên bản \(version)", "Version \(version)")).font(.caption).foregroundStyle(.secondary)
                     }
                     if app.isAppStore { Tag(text: "App Store", tint: .blue) }
-                    if app.isRarelyUsed { Tag(text: "Ít dùng", tint: .orange) }
+                    if app.isRarelyUsed { Tag(text: L("Ít dùng", "Rarely used"), tint: .orange) }
                 }
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(app.totalSize.formattedBytes).font(.title2.weight(.semibold)).monospacedDigit()
-                Text("App \(app.bundleSize.formattedBytes) · Dữ liệu \(app.dataSize.formattedBytes)")
+                Text(L("App \(app.bundleSize.formattedBytes) · Dữ liệu \(app.dataSize.formattedBytes)", "App \(app.bundleSize.formattedBytes) · Data \(app.dataSize.formattedBytes)"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
@@ -247,7 +247,7 @@ private struct AppDetailPane: View {
         return HStack(spacing: 6) {
             if isRunning {
                 Circle().fill(.green).frame(width: 7, height: 7)
-                Text("Đang chạy").fontWeight(.semibold).foregroundStyle(.green)
+                Text(L("Đang chạy", "Running")).fontWeight(.semibold).foregroundStyle(.green)
             } else {
                 Text(app.lastUsedText).foregroundStyle(.secondary)
             }
@@ -263,12 +263,12 @@ private struct AppDetailPane: View {
 
     private var quickSelect: some View {
         HStack(spacing: 14) {
-            Text("Chọn nhanh:").foregroundStyle(.secondary)
-            Button("Gỡ hoàn toàn") { model.resetFileSelection() }
+            Text(L("Chọn nhanh:", "Quick select:")).foregroundStyle(.secondary)
+            Button(L("Gỡ hoàn toàn", "Full uninstall")) { model.resetFileSelection() }
             Button("Reset app") { model.selectDataOnly() }
-                .help("Chỉ xóa dữ liệu, giữ lại app")
-            Button("Chỉ xóa cache") { model.selectCachesOnly() }
-            Button("Bỏ chọn") { model.fileSelection = [] }
+                .help(L("Chỉ xóa dữ liệu, giữ lại app", "Delete only the data, keep the app"))
+            Button(L("Chỉ xóa cache", "Caches only")) { model.selectCachesOnly() }
+            Button(L("Bỏ chọn", "Deselect")) { model.fileSelection = [] }
             Spacer()
         }
         .buttonStyle(.soft)
@@ -289,7 +289,7 @@ private struct AppDetailPane: View {
                         HStack(spacing: 8) {
                             GroupPill(title: kind.title, systemImage: kind.systemImage,
                                       bytes: files.reduce(0) { $0 + $1.sizeBytes })
-                            Text(kind.removesPermanently ? "xóa vĩnh viễn" : "vào Thùng rác")
+                            Text(kind.removesPermanently ? L("xóa vĩnh viễn", "deleted permanently") : L("vào Thùng rác", "moved to Trash"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Spacer()
@@ -299,7 +299,7 @@ private struct AppDetailPane: View {
                 }
             }
             if app.files.isEmpty {
-                Text("Không tìm thấy dữ liệu của app trong ~/Library.")
+                Text(L("Không tìm thấy dữ liệu của app trong ~/Library.", "No data of this app found in ~/Library."))
                     .foregroundStyle(.secondary)
             }
         }
@@ -315,7 +315,7 @@ private struct AppDetailPane: View {
             selectedCount: selected.count,
             totalCount: app.allFiles.count,
             selectedBytes: selected.reduce(0) { $0 + $1.sizeBytes },
-            actionTitle: removesApp ? "Gỡ cài đặt" : "Xóa dữ liệu",
+            actionTitle: removesApp ? L("Gỡ cài đặt", "Uninstall") : L("Xóa dữ liệu", "Delete data"),
             isWorking: model.isWorking,
             isActionDisabled: isRunning || model.isScanning,
             setAllSelected: { selectAll in
@@ -330,7 +330,7 @@ private struct AppDetailPane: View {
 
 extension InstalledApp {
     var lastUsedText: String {
-        guard let lastUsed else { return "Chưa có thông tin lần mở" }
-        return "Mở lần cuối \(lastUsed.relativeVietnamese)"
+        guard let lastUsed else { return L("Chưa có thông tin lần mở", "Never opened (no record)") }
+        return L("Mở lần cuối \(lastUsed.relativeText)", "Last opened \(lastUsed.relativeText)")
     }
 }

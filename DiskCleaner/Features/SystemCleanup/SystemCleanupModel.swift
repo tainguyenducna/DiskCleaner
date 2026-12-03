@@ -45,6 +45,14 @@ final class SystemCleanupModel {
         isScanning = true
         defer { isScanning = false }
 
+        if DemoMode.isOn {
+            items = Self.demoItems()
+            freeSpace = Self.demoFreeSpace
+            hasScanned = true
+            scannedAt = Date()
+            return
+        }
+
         let loaded = RulesStore.load()
         rules = loaded.rules
         rulesError = loaded.error
@@ -62,6 +70,7 @@ final class SystemCleanupModel {
         // Emptying the Trash must run before anything is moved into it.
         let targets = selectedItems.sorted { $0.runsFirst && !$1.runsFirst }
         guard !targets.isEmpty, !isCleaning else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         isCleaning = true
 
         let remover = FileRemover(pathGuard: PathGuard(rules: rules))
@@ -77,6 +86,7 @@ final class SystemCleanupModel {
 
     func eraseSimulator(_ item: CleanItem) async {
         guard let udid = item.simulatorUDID, !isCleaning else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         isCleaning = true
         var outcome = await OperationRunner.run([item], id: \.id, title: \.title) { _ in
             try await SimulatorService.erase(udid: udid)

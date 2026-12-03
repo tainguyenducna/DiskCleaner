@@ -24,7 +24,7 @@ enum RulesStore {
             let rules = try JSONDecoder().decode(Rules.self, from: Data(contentsOf: url))
             return (rules, nil)
         } catch {
-            return (bundledRules(), "Không đọc được \(url.path.abbreviatingHome): \(error). Đang dùng cấu hình mặc định.")
+            return (bundledRules(), L("Không đọc được \(url.path.abbreviatingHome): \(error). Đang dùng cấu hình mặc định.", "Cannot read \(url.path.abbreviatingHome): \(error). Using the default configuration."))
         }
     }
 

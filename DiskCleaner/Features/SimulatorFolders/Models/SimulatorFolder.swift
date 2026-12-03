@@ -18,9 +18,9 @@ struct SimulatorDevice: Identifiable, Hashable, Sendable {
 
     /// Title of the Files app's local storage on this device.
     var localStorageTitle: String {
-        if deviceType.contains("iPad") { return "Trên iPad" }
-        if deviceType.contains("iPhone") { return "Trên iPhone" }
-        return "Trên thiết bị"
+        if deviceType.contains("iPad") { return L("Trên iPad", "On My iPad") }
+        if deviceType.contains("iPhone") { return L("Trên iPhone", "On My iPhone") }
+        return L("Trên thiết bị", "On My Device")
     }
 
     /// Every word of `query` appears in the name, runtime or UDID. Case and diacritics are ignored.
@@ -75,7 +75,7 @@ struct SimulatorFolder: Identifiable, Hashable, Sendable {
     /// Where the folder lives: "Tệp › Trên iPad" or "App GooCo · net.goodcycle.GooCoiPad".
     var locationTitle: String {
         switch location {
-        case .files: "Tệp › \(device.localStorageTitle)"
+        case .files: L("Tệp › \(device.localStorageTitle)", "Files › \(device.localStorageTitle)")
         case .app(let bundleID, let name): "App \(name) · \(bundleID)"
         }
     }

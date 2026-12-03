@@ -13,7 +13,7 @@ struct DiskCleanerApp: App {
     var body: some Scene {
         Window("DiskCleaner", id: Self.mainWindowID) {
             if AppDelegate.isRunningTests {
-                Text("Đang chạy test")
+                Text(L("Đang chạy test", "Running tests"))
             } else {
                 RootView(state: delegate.state)
                     .frame(minWidth: 980, minHeight: 600)
@@ -23,6 +23,7 @@ struct DiskCleanerApp: App {
         .commands {
             CommandGroup(after: .toolbar) {
                 ThemeMenu(state: delegate.state)
+                LanguageMenu(state: delegate.state)
                 MenuBarToggle(state: delegate.state)
             }
         }

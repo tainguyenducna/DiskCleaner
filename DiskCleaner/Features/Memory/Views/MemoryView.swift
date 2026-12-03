@@ -12,14 +12,14 @@ struct MemoryView: View {
 
         VStack(spacing: 0) {
             FeatureHeader(
-                title: "Bộ nhớ RAM",
-                subtitle: "RAM đang dùng, áp lực bộ nhớ và các app giữ nhiều RAM nhất.",
+                title: L("Bộ nhớ RAM", "Memory"),
+                subtitle: L("RAM đang dùng, áp lực bộ nhớ và các app giữ nhiều RAM nhất.", "Memory in use, memory pressure and the apps holding the most RAM."),
                 systemImage: "memorychip",
                 chips: headerChips
             )
             if let snapshot = model.snapshot, snapshot.pressure != .normal {
                 Banner(
-                    text: "Áp lực bộ nhớ \(snapshot.pressure.title.lowercased()): máy đang phải nén RAM và dùng swap nên có thể chậm. Thoát bớt các app dùng nhiều RAM bên dưới là cách hiệu quả nhất.",
+                    text: L("Áp lực bộ nhớ \(snapshot.pressure.title.lowercased()): máy đang phải nén RAM và dùng swap nên có thể chậm. Thoát bớt các app dùng nhiều RAM bên dưới là cách hiệu quả nhất.", "Memory pressure is \(snapshot.pressure.title.lowercased()): the Mac is compressing RAM and swapping, so it may feel slow. Quitting the heavy apps below helps the most."),
                     systemImage: "exclamationmark.triangle.fill",
                     tint: snapshot.pressure == .critical ? .red : .orange
                 )
@@ -39,11 +39,11 @@ struct MemoryView: View {
             }
 
             HStack {
-                Text("Đang dùng nhiều RAM").font(.headline)
+                Text(L("Đang dùng nhiều RAM", "Using the most RAM")).font(.headline)
                 Spacer()
-                Toggle("Hiện tiến trình hệ thống", isOn: $model.showProtected)
+                Toggle(L("Hiện tiến trình hệ thống", "Show system processes"), isOn: $model.showProtected)
                 if model.alertsAvailable {
-                    Toggle("Thông báo khi RAM căng", isOn: $model.alertsEnabled)
+                    Toggle(L("Thông báo khi RAM căng", "Notify on memory pressure"), isOn: $model.alertsEnabled)
                 }
             }
             .toggleStyle(.checkbox)
@@ -66,23 +66,23 @@ struct MemoryView: View {
         .task { await model.monitorStats() }
         .task { await model.monitorProcesses() }
         .task { if model.alertsAvailable { await model.refreshNotificationPermission() } }
-        .confirmationDialog("Giải phóng cache RAM?", isPresented: $isConfirmingPurge, titleVisibility: .visible) {
-            Button("Chạy purge") { Task { await model.purge() } }
+        .confirmationDialog(L("Giải phóng cache RAM?", "Free the RAM cache?"), isPresented: $isConfirmingPurge, titleVisibility: .visible) {
+            Button(L("Chạy purge", "Run purge")) { Task { await model.purge() } }
         } message: {
-            Text("Lệnh purge xóa bộ nhớ đệm file (phần “Cache file”), cần mật khẩu quản trị. Nó không làm app dùng ít RAM hơn, và macOS vốn tự lấy lại phần này khi cần; ngay sau đó máy có thể chậm một chút vì phải đọc lại file từ ổ đĩa.")
+            Text(L("Lệnh purge xóa bộ nhớ đệm file (phần “Cache file”), cần mật khẩu quản trị. Nó không làm app dùng ít RAM hơn, và macOS vốn tự lấy lại phần này khi cần; ngay sau đó máy có thể chậm một chút vì phải đọc lại file từ ổ đĩa.", "purge clears the file cache (the “File cache” part) and needs an administrator password. It does not make apps use less RAM, and macOS reclaims this memory by itself when needed; right after, the Mac may be a little slower while it reads files from disk again."))
         }
         .confirmationDialog(
-            "Buộc thoát \(forceQuitTarget?.name ?? "")?",
+            L("Buộc thoát \(forceQuitTarget?.name ?? "")?", "Force quit \(forceQuitTarget?.name ?? "")?"),
             isPresented: Binding(get: { forceQuitTarget != nil }, set: { if !$0 { forceQuitTarget = nil } }),
             titleVisibility: .visible
         ) {
-            Button("Buộc thoát", role: .destructive) {
+            Button(L("Buộc thoát", "Force Quit"), role: .destructive) {
                 if let target = forceQuitTarget {
                     Task { await model.quit(target, force: true) }
                 }
             }
         } message: {
-            Text("Dữ liệu chưa lưu trong app sẽ bị mất.")
+            Text(L("Dữ liệu chưa lưu trong app sẽ bị mất.", "Unsaved data in the app will be lost."))
         }
         .sheet(item: $model.report) { report in
             ReportView(report: report)
@@ -92,14 +92,14 @@ struct MemoryView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Image(systemName: "info.circle").foregroundStyle(.secondary)
-            Text("macOS tự quản lý RAM: RAM trống ít là bình thường. Chỉ đáng lo khi áp lực bộ nhớ chuyển sang Cao.")
+            Text(L("macOS tự quản lý RAM: RAM trống ít là bình thường. Chỉ đáng lo khi áp lực bộ nhớ chuyển sang Cao.", "macOS manages RAM by itself: little free RAM is normal. Worry only when memory pressure turns High."))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Spacer()
             if model.isPurging {
                 ProgressView().controlSize(.small)
             }
-            Button("Giải phóng cache RAM…") { isConfirmingPurge = true }
+            Button(L("Giải phóng cache RAM…", "Free RAM cache…")) { isConfirmingPurge = true }
                 .buttonStyle(.soft)
                 .disabled(model.isPurging)
         }
@@ -111,7 +111,7 @@ struct MemoryView: View {
         guard let snapshot = model.snapshot else { return [] }
         return [
             HeaderChip(text: "\(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory)"),
-            HeaderChip(text: "Áp lực: \(snapshot.pressure.title)", tint: snapshot.pressure.color),
+            HeaderChip(text: L("Áp lực: \(snapshot.pressure.title)", "Pressure: \(snapshot.pressure.title)"), tint: snapshot.pressure.color),
         ]
     }
 }
@@ -126,11 +126,11 @@ struct MemorySegment: Identifiable {
 
     static func segments(of snapshot: MemorySnapshot) -> [MemorySegment] {
         [
-            MemorySegment(id: "App", bytes: snapshot.appMemory, color: .blue, help: "Bộ nhớ các app đang giữ"),
-            MemorySegment(id: "Hệ thống (wired)", bytes: snapshot.wired, color: .orange, help: "Nhân macOS giữ cố định, không giải phóng được"),
-            MemorySegment(id: "Đã nén", bytes: snapshot.compressed, color: .purple, help: "RAM bị nén để nhường chỗ – nhiều nghĩa là đang thiếu RAM"),
-            MemorySegment(id: "Cache file", bytes: snapshot.cachedFiles, color: .teal, help: "Đệm file, macOS trả lại cho app ngay khi cần"),
-            MemorySegment(id: "Trống", bytes: snapshot.free, color: .gray.opacity(0.35), help: "Chưa dùng"),
+            MemorySegment(id: "App", bytes: snapshot.appMemory, color: .blue, help: L("Bộ nhớ các app đang giữ", "Memory held by apps")),
+            MemorySegment(id: L("Hệ thống (wired)", "System (wired)"), bytes: snapshot.wired, color: .orange, help: L("Nhân macOS giữ cố định, không giải phóng được", "Held by the macOS kernel, cannot be freed")),
+            MemorySegment(id: L("Đã nén", "Compressed"), bytes: snapshot.compressed, color: .purple, help: L("RAM bị nén để nhường chỗ – nhiều nghĩa là đang thiếu RAM", "RAM compressed to make room – a lot means RAM is short")),
+            MemorySegment(id: L("Cache file", "File cache"), bytes: snapshot.cachedFiles, color: .teal, help: L("Đệm file, macOS trả lại cho app ngay khi cần", "File buffers, given back to apps as soon as needed")),
+            MemorySegment(id: L("Trống", "Free"), bytes: snapshot.free, color: .gray.opacity(0.35), help: L("Chưa dùng", "Unused")),
         ]
     }
 }
@@ -164,7 +164,7 @@ private struct MemoryBreakdown: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(snapshot.used.formattedMemory).font(.title.bold()).monospacedDigit()
-                Text("/ \(snapshot.total.formattedMemory) đang dùng").foregroundStyle(.secondary)
+                Text(L("/ \(snapshot.total.formattedMemory) đang dùng", "/ \(snapshot.total.formattedMemory) used")).foregroundStyle(.secondary)
                 Spacer()
                 PressureBadge(pressure: snapshot.pressure)
             }
@@ -184,7 +184,7 @@ private struct MemoryBreakdown: View {
                     Image(systemName: "arrow.left.arrow.right").font(.caption2).foregroundStyle(.secondary)
                     Text("Swap")
                     Text(snapshot.swapUsed.formattedMemory).monospacedDigit()
-                    Text("RAM bị đẩy ra ổ đĩa – tăng dần là dấu hiệu thiếu RAM").font(.caption).foregroundStyle(.secondary)
+                    Text(L("RAM bị đẩy ra ổ đĩa – tăng dần là dấu hiệu thiếu RAM", "RAM pushed out to disk – growing means RAM is short")).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .font(.callout)
@@ -197,7 +197,7 @@ struct PressureBadge: View {
     let pressure: MemoryPressure
 
     var body: some View {
-        Tag(text: "Áp lực: \(pressure.title)", tint: pressure.color)
+        Tag(text: L("Áp lực: \(pressure.title)", "Pressure: \(pressure.title)"), tint: pressure.color)
     }
 }
 
@@ -206,16 +206,16 @@ private struct PressureChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("RAM đang dùng (3 phút gần nhất)").font(.caption).foregroundStyle(.secondary)
+            Text(L("RAM đang dùng (3 phút gần nhất)", "Memory used (last 3 minutes)")).font(.caption).foregroundStyle(.secondary)
             Chart(history, id: \.date) { sample in
                 AreaMark(
-                    x: .value("Thời gian", sample.date),
-                    y: .value("Đang dùng", sample.usedFraction * 100)
+                    x: .value(L("Thời gian", "Time"), sample.date),
+                    y: .value(L("Đang dùng", "Used"), sample.usedFraction * 100)
                 )
                 .foregroundStyle(sample.pressure.color.opacity(0.35).gradient)
                 LineMark(
-                    x: .value("Thời gian", sample.date),
-                    y: .value("Đang dùng", sample.usedFraction * 100)
+                    x: .value(L("Thời gian", "Time"), sample.date),
+                    y: .value(L("Đang dùng", "Used"), sample.usedFraction * 100)
                 )
                 .foregroundStyle(sample.pressure.color)
             }
@@ -266,23 +266,23 @@ private struct ConsumerRow: View {
             Text(consumer.footprint.formattedMemory)
                 .monospacedDigit()
                 .foregroundStyle(consumer.footprint >= 1 << 30 ? .primary : .secondary)
-            Button("Thoát") { Task { await model.quit(consumer, force: false) } }
+            Button(L("Thoát", "Quit")) { Task { await model.quit(consumer, force: false) } }
                 .disabled(consumer.isProtected)
-                .help(consumer.isProtected ? "Thành phần hệ thống – không thoát từ đây" : "Thoát như ⌘Q, app có thể hỏi lưu tài liệu")
+                .help(consumer.isProtected ? L("Thành phần hệ thống – không thoát từ đây", "System component – cannot be quit from here") : L("Thoát như ⌘Q, app có thể hỏi lưu tài liệu", "Quits like ⌘Q; the app may ask to save documents"))
         }
         .contextMenu {
-            Button("Buộc thoát…", action: onForceQuit).disabled(consumer.isProtected)
+            Button(L("Buộc thoát…", "Force Quit…"), action: onForceQuit).disabled(consumer.isProtected)
             if let url = consumer.bundleURL {
-                Button("Hiện trong Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                Button(L("Hiện trong Finder", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
         }
     }
 
     private var detail: String {
         if consumer.isApp {
-            return consumer.pids.count > 1 ? "\(consumer.pids.count) tiến trình" : "PID \(consumer.pids[0])"
+            return consumer.pids.count > 1 ? L("\(consumer.pids.count) tiến trình", "\(consumer.pids.count) processes") : "PID \(consumer.pids[0])"
         }
-        return "PID \(consumer.pids[0])" + (consumer.isProtected ? " · hệ thống" : "")
+        return "PID \(consumer.pids[0])" + (consumer.isProtected ? L(" · hệ thống", " · system") : "")
     }
 }
 
@@ -290,11 +290,11 @@ private struct ConsumerRow: View {
 struct NotificationsBlockedBanner: View {
     var body: some View {
         Banner(
-            text: "macOS đang chặn thông báo của DiskCleaner. Bật lại trong System Settings → Notifications.",
+            text: L("macOS đang chặn thông báo của DiskCleaner. Bật lại trong System Settings → Notifications.", "macOS is blocking DiskCleaner's notifications. Turn them back on in System Settings → Notifications."),
             systemImage: "bell.slash.fill",
             tint: .orange
         ) {
-            Button("Mở cài đặt") {
+            Button(L("Mở cài đặt", "Open Settings")) {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
                     NSWorkspace.shared.open(url)
                 }

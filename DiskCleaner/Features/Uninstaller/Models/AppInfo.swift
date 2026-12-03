@@ -15,16 +15,16 @@ enum RelatedFileKind: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .bundle: "Ứng dụng"
-        case .caches: "Bộ nhớ đệm (Cache)"
+        case .bundle: L("Ứng dụng", "Application")
+        case .caches: L("Bộ nhớ đệm (Cache)", "Caches")
         case .logs: "Log"
-        case .appSupport: "Dữ liệu ứng dụng"
-        case .preferences: "Tùy chọn (Preferences)"
+        case .appSupport: L("Dữ liệu ứng dụng", "Application Support")
+        case .preferences: L("Tùy chọn (Preferences)", "Preferences")
         case .containers: "Container (app sandbox)"
         case .groupContainers: "Group Container"
-        case .savedState: "Trạng thái cửa sổ"
-        case .webData: "Dữ liệu web (cookie, WebKit)"
-        case .launchAgents: "Chạy nền (LaunchAgents)"
+        case .savedState: L("Trạng thái cửa sổ", "Saved window state")
+        case .webData: L("Dữ liệu web (cookie, WebKit)", "Web data (cookies, WebKit)")
+        case .launchAgents: L("Chạy nền (LaunchAgents)", "Background (LaunchAgents)")
         }
     }
 
@@ -68,8 +68,8 @@ struct RelatedFile: Identifiable, Hashable, Sendable {
     var matchNote: String? {
         switch match {
         case .bundleID: nil
-        case .appName: "Khớp theo tên app"
-        case .vendor: "Chỉ khớp theo nhà phát triển – kiểm tra trước khi xóa"
+        case .appName: L("Khớp theo tên app", "Matched by app name")
+        case .vendor: L("Chỉ khớp theo nhà phát triển – kiểm tra trước khi xóa", "Matched by developer only – check before deleting")
         }
     }
 

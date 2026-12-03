@@ -31,7 +31,7 @@ enum RemovalError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .blocked(let path): "Đường dẫn được bảo vệ, không xóa: \(path)"
+        case .blocked(let path): L("Đường dẫn được bảo vệ, không xóa: \(path)", "Protected path, not deleted: \(path)")
         case .command(let message): message
         }
     }
@@ -41,6 +41,8 @@ struct FileRemover: Sendable {
     let pathGuard: PathGuard
 
     func perform(_ operation: FileOperation) async throws {
+        // Sample paths may match real files: demo mode never touches the disk.
+        guard !DemoMode.isOn else { throw RemovalError.command(L("Chế độ demo – không xóa gì.", "Demo mode – nothing deleted.")) }
         let fileManager = FileManager.default
         switch operation {
         case .removePermanently(let url):
@@ -88,7 +90,7 @@ struct FileRemover: Sendable {
         ]
         let output = await Shell.run("/usr/bin/osascript", script.flatMap { ["-e", $0] } + [url.path])
         guard output.status == 0 else {
-            throw RemovalError.command(output.errorMessage(fallback: "Finder không chuyển được app vào Thùng rác"))
+            throw RemovalError.command(output.errorMessage(fallback: L("Finder không chuyển được app vào Thùng rác", "Finder could not move the app to the Trash")))
         }
     }
 }

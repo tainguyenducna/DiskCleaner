@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class SimulatorFoldersFeature: Feature {
     let id = "simulator-folders"
-    let title = "Thư mục Simulator"
+    var title: String { L("Thư mục Simulator", "Simulator Folders") }
     let systemImage = "ipad.and.arrow.forward"
     let group = SidebarGroup.developer
     let colors = GradientPair.cyan

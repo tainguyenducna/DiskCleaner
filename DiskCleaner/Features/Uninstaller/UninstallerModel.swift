@@ -8,9 +8,9 @@ enum AppSort: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .size: "Dung lượng"
-        case .name: "Tên"
-        case .lastUsed: "Lần mở cuối"
+        case .size: L("Dung lượng", "Size")
+        case .name: L("Tên", "Name")
+        case .lastUsed: L("Lần mở cuối", "Last opened")
         }
     }
 }
@@ -18,17 +18,17 @@ enum AppSort: String, CaseIterable, Identifiable {
 enum AppFilter: String, CaseIterable, Identifiable {
     case all, running, large, rarelyUsed, appStore
 
-    /// "Trên 1 GB": app and data together.
+    /// L("Trên 1 GB", "Over 1 GB"): app and data together.
     static let largeBytes: Int64 = 1_000_000_000
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .all: "Tất cả"
-        case .running: "Đang chạy"
-        case .large: "Trên 1 GB"
-        case .rarelyUsed: "Ít dùng"
+        case .all: L("Tất cả", "All")
+        case .running: L("Đang chạy", "Running")
+        case .large: L("Trên 1 GB", "Over 1 GB")
+        case .rarelyUsed: L("Ít dùng", "Rarely used")
         case .appStore: "App Store"
         }
     }
@@ -81,6 +81,7 @@ final class UninstallerModel {
     }
 
     private func refreshRunningApps() {
+        guard !DemoMode.isOn else { runningBundleIDs = Self.demoRunningBundleIDs; return }
         runningBundleIDs = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
     }
 
@@ -123,6 +124,7 @@ final class UninstallerModel {
     }
 
     func quit(_ app: InstalledApp) {
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
         NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).forEach { $0.terminate() }
     }
 
@@ -153,11 +155,15 @@ final class UninstallerModel {
 
         rules = RulesStore.load().rules
         refreshRunningApps()
-        let scanner = AppScanner(pathGuard: PathGuard(rules: rules), runningBundleIDs: runningBundleIDs)
-        let result = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
-
-        apps = result.apps
-        leftovers = result.leftovers.sorted { $0.sizeBytes > $1.sizeBytes }
+        if DemoMode.isOn {
+            apps = Self.demoApps()
+            leftovers = Self.demoLeftovers().sorted { $0.sizeBytes > $1.sizeBytes }
+        } else {
+            let scanner = AppScanner(pathGuard: PathGuard(rules: rules), runningBundleIDs: runningBundleIDs)
+            let result = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
+            apps = result.apps
+            leftovers = result.leftovers.sorted { $0.sizeBytes > $1.sizeBytes }
+        }
         leftoverSelection.formIntersection(leftovers.map(\.id))
         if selectedApp == nil { selectedAppID = visibleApps.first?.id }
         resetFileSelection()
@@ -172,10 +178,11 @@ final class UninstallerModel {
         guard let app = selectedApp, !isWorking else { return }
         let targets = selectedFiles
         guard !targets.isEmpty else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
 
         refreshRunningApps()
         if isRunning(app) {
-            report = .failure(app.name, "App đang chạy. Thoát app rồi thử lại.")
+            report = .failure(app.name, L("App đang chạy. Thoát app rồi thử lại.", "The app is running. Quit it and try again."))
             return
         }
 
@@ -194,6 +201,7 @@ final class UninstallerModel {
     func removeSelectedLeftovers() async {
         let groups = selectedLeftovers
         guard !groups.isEmpty, !isWorking else { return }
+        guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
 
         let outcome = await perform(groups.flatMap(\.files))
         let done = outcome.succeeded

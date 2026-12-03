@@ -180,6 +180,6 @@ struct RelatedFileMatcher {
         if !names.isEmpty {
             return names.prefix(2).joined(separator: ", ") + (names.count > 2 ? "…" : "")
         }
-        return owners.keys.contains { $0.hasPrefix(vendor) } ? "một app đang cài" : nil
+        return owners.keys.contains { $0.hasPrefix(vendor) } ? L("một app đang cài", "an installed app") : nil
     }
 }

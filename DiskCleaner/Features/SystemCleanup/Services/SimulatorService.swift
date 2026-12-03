@@ -39,9 +39,9 @@ enum SimulatorService {
                     let unavailable = device.isAvailable == false
                     var note: String?
                     if unavailable {
-                        note = "Không dùng được nữa (runtime đã bị xóa)"
+                        note = L("Không dùng được nữa (runtime đã bị xóa)", "No longer usable (runtime deleted)")
                     } else if device.state == "Booted" {
-                        note = "Đang chạy – nên tắt trước khi xóa"
+                        note = L("Đang chạy – nên tắt trước khi xóa", "Running – shut it down before deleting")
                     }
                     items.append(CleanItem(
                         id: "sim:" + device.udid,
@@ -64,7 +64,7 @@ enum SimulatorService {
                 let name = runtimeID.isEmpty ? (runtime.version ?? runtime.identifier) : Self.platformName(runtimeID)
                 var detail = runtime.build.map { "Build \($0)" } ?? runtime.identifier
                 if let lastUsed = Self.formatDate(runtime.lastUsedAt) {
-                    detail += " · dùng lần cuối \(lastUsed)"
+                    detail += L(" · dùng lần cuối \(lastUsed)", " · last used \(lastUsed)")
                 }
                 items.append(CleanItem(
                     id: "runtime:" + runtime.identifier,
@@ -74,7 +74,7 @@ enum SimulatorService {
                     group: .review,
                     sizeBytes: runtime.sizeBytes ?? 0,
                     action: .deleteRuntime(identifier: runtime.identifier),
-                    note: deviceCount > 0 ? "\(deviceCount) simulator đang dùng runtime này sẽ không chạy được nữa" : nil
+                    note: deviceCount > 0 ? L("\(deviceCount) simulator đang dùng runtime này sẽ không chạy được nữa", "\(deviceCount) simulators using this runtime will stop working") : nil
                 ))
             }
         }
@@ -114,7 +114,7 @@ enum SimulatorService {
     private static func simctl(_ arguments: [String]) async throws {
         let output = await Shell.run(Shell.xcrun, ["simctl"] + arguments)
         guard output.status == 0 else {
-            throw RemovalError.command(output.errorMessage(fallback: "simctl thoát với mã \(output.status)"))
+            throw RemovalError.command(output.errorMessage(fallback: L("simctl thoát với mã \(output.status)", "simctl exited with code \(output.status)")))
         }
     }
 }

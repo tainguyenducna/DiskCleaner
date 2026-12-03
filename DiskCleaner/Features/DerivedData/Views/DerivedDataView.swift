@@ -11,13 +11,13 @@ struct DerivedDataView: View {
         VStack(spacing: 0) {
             FeatureHeader(
                 title: "DerivedData",
-                subtitle: "Dung lượng build của Xcode theo từng project.",
+                subtitle: L("Dung lượng build của Xcode theo từng project.", "Xcode build data, project by project."),
                 systemImage: "hammer",
                 chips: headerChips
             )
             if model.isXcodeRunning {
                 Banner(
-                    text: "Xcode đang chạy. Xóa DerivedData của project đang mở thì lần build tới sẽ build lại từ đầu; nếu đang build có thể báo lỗi – build lại là được.",
+                    text: L("Xcode đang chạy. Xóa DerivedData của project đang mở thì lần build tới sẽ build lại từ đầu; nếu đang build có thể báo lỗi – build lại là được.", "Xcode is running. Deleting the DerivedData of an open project makes the next build start from scratch; a build in progress may fail – just build again."),
                     systemImage: "exclamationmark.triangle.fill",
                     tint: .orange
                 )
@@ -33,7 +33,7 @@ struct DerivedDataView: View {
                             DerivedDataRow(item: item, isSelected: Binding(contains: item.id, in: $model.selection))
                         }
                     } header: {
-                        sectionHeader("Project", items: model.projects)
+                        sectionHeader(L("Project", "Projects"), items: model.projects)
                     }
                 }
                 if !model.sharedCaches.isEmpty {
@@ -42,7 +42,7 @@ struct DerivedDataView: View {
                             DerivedDataRow(item: item, isSelected: Binding(contains: item.id, in: $model.selection))
                         }
                     } header: {
-                        sectionHeader("Cache dùng chung", note: "mọi project build chậm hơn ở lần đầu sau khi xóa", items: model.sharedCaches)
+                        sectionHeader(L("Cache dùng chung", "Shared caches"), note: L("mọi project build chậm hơn ở lần đầu sau khi xóa", "every project builds slower the first time after deleting"), items: model.sharedCaches)
                     }
                 }
             }
@@ -51,16 +51,16 @@ struct DerivedDataView: View {
             .overlay {
                 if model.items.isEmpty {
                     if model.isScanning {
-                        ProgressView("Đang quét DerivedData…")
+                        ProgressView(L("Đang quét DerivedData…", "Scanning DerivedData…"))
                     } else if !model.hasScanned {
                         ScanPrompt(
-                            title: "Chưa quét",
-                            message: "Bấm Quét để xem dung lượng build của từng project trong \(model.root.path.abbreviatingHome)."
+                            title: L("Chưa quét", "Not scanned yet"),
+                            message: L("Bấm Quét để xem dung lượng build của từng project trong \(model.root.path.abbreviatingHome).", "Press Scan to see the build data of each project in \(model.root.path.abbreviatingHome).")
                         ) {
                             Task { await model.scan() }
                         }
                     } else {
-                        ContentUnavailableView("DerivedData đang trống", systemImage: "sparkles")
+                        ContentUnavailableView(L("DerivedData đang trống", "DerivedData is empty"), systemImage: "sparkles")
                     }
                 }
             }
@@ -70,7 +70,7 @@ struct DerivedDataView: View {
                     selectedCount: model.selectedItems.count,
                     totalCount: model.items.count,
                     selectedBytes: model.selectedSize,
-                    actionTitle: "Xóa vĩnh viễn",
+                    actionTitle: L("Xóa vĩnh viễn", "Delete permanently"),
                     isWorking: model.isDeleting,
                     isActionDisabled: model.isScanning,
                     setAllSelected: { model.select($0 ? .all : .none) },
@@ -86,12 +86,12 @@ struct DerivedDataView: View {
                 Button {
                     NSWorkspace.shared.open(model.root)
                 } label: {
-                    Label("Mở thư mục DerivedData", systemImage: "folder")
+                    Label(L("Mở thư mục DerivedData", "Open DerivedData folder"), systemImage: "folder")
                 }
                 Button {
                     Task { await model.scan() }
                 } label: {
-                    Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
+                    Label(model.hasScanned ? L("Quét lại", "Rescan") : L("Quét", "Scan"), systemImage: "arrow.clockwise")
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.isScanning)
@@ -100,11 +100,11 @@ struct DerivedDataView: View {
         .disabled(model.isDeleting)
         .onAppear { model.refreshXcodeState() }
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
-            Button("Xóa vĩnh viễn", role: .destructive) {
+            Button(L("Xóa vĩnh viễn", "Delete permanently"), role: .destructive) {
                 Task { await model.deleteSelected() }
             }
         } message: {
-            Text("Không qua Thùng rác. Xcode sẽ tự tạo lại khi build, lần build đầu của các project này sẽ lâu hơn (cả Swift Package phải tải lại).")
+            Text(L("Không qua Thùng rác. Xcode sẽ tự tạo lại khi build, lần build đầu của các project này sẽ lâu hơn (cả Swift Package phải tải lại).", "Skips the Trash. Xcode recreates it when building; the first build of these projects takes longer (Swift packages are downloaded again)."))
         }
         .sheet(item: $model.report) { report in
             ReportView(report: report)
@@ -121,15 +121,15 @@ struct DerivedDataView: View {
                 .truncationMode(.middle)
             Spacer()
             HStack(spacing: 8) {
-                Text("Chọn nhanh:").foregroundStyle(.secondary).font(.callout)
-                Button("Project đã bị xóa (\(model.orphanedCount))") { model.select(.orphaned) }
+                Text(L("Chọn nhanh:", "Quick select:")).foregroundStyle(.secondary).font(.callout)
+                Button(L("Project đã bị xóa (\(model.orphanedCount))", "Deleted projects (\(model.orphanedCount))")) { model.select(.orphaned) }
                     .disabled(model.orphanedCount == 0)
-                    .help("Project file không còn trên máy – DerivedData này sẽ không bao giờ được dùng lại")
-                Button("Không mở > \(DerivedDataModel.staleDays) ngày (\(model.staleCount))") { model.select(.stale) }
+                    .help(L("Project file không còn trên máy – DerivedData này sẽ không bao giờ được dùng lại", "The project file is gone – this DerivedData will never be used again"))
+                Button(L("Không mở > \(DerivedDataModel.staleDays) ngày (\(model.staleCount))", "Not opened > \(DerivedDataModel.staleDays) days (\(model.staleCount))")) { model.select(.stale) }
                     .disabled(model.staleCount == 0)
-                    .help("Gồm cả project đã bị xóa")
-                Button("Tất cả") { model.select(.all) }
-                Button("Bỏ chọn") { model.select(.none) }
+                    .help(L("Gồm cả project đã bị xóa", "Includes deleted projects"))
+                Button(L("Tất cả", "All")) { model.select(.all) }
+                Button(L("Bỏ chọn", "Deselect")) { model.select(.none) }
             }
             .buttonStyle(.soft)
         }
@@ -150,11 +150,11 @@ struct DerivedDataView: View {
 
     private var headerChips: [HeaderChip] {
         guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
-        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.projects.count) project · \(model.totalSize.formattedBytes)")]
+        return [HeaderChip(text: L("\(scannedAt.scanTimeText) · \(model.projects.count) project · \(model.totalSize.formattedBytes)", "\(scannedAt.scanTimeText) · \(model.projects.count) projects · \(model.totalSize.formattedBytes)"))]
     }
 
     private var confirmTitle: String {
-        "Xóa \(model.selectedItems.count) mục DerivedData (\(model.selectedSize.formattedBytes))?"
+        L("Xóa \(model.selectedItems.count) mục DerivedData (\(model.selectedSize.formattedBytes))?", "Delete \(model.selectedItems.count) DerivedData items (\(model.selectedSize.formattedBytes))?")
     }
 }
 
@@ -172,8 +172,8 @@ private struct DerivedDataRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.name).fontWeight(.medium)
-                    if item.isOrphaned { Tag(text: "Project đã bị xóa", tint: .orange) }
-                    if item.isStale(days: DerivedDataModel.staleDays) { Tag(text: "Lâu không mở", tint: .gray) }
+                    if item.isOrphaned { Tag(text: L("Project đã bị xóa", "Project deleted"), tint: .orange) }
+                    if item.isStale(days: DerivedDataModel.staleDays) { Tag(text: L("Lâu không mở", "Not opened lately"), tint: .gray) }
                 }
                 Text(detail)
                     .font(.caption)
@@ -190,10 +190,10 @@ private struct DerivedDataRow: View {
         .contentShape(Rectangle())
         .onTapGesture { isSelected.toggle() }
         .contextMenu {
-            Button("Hiện trong Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+            Button(L("Hiện trong Finder", "Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
             if let workspace = item.workspaceURL, !item.isOrphaned {
-                Button("Mở project trong Xcode") { model.openInXcode(item) }
-                Button("Hiện project trong Finder") { NSWorkspace.shared.activateFileViewerSelecting([workspace]) }
+                Button(L("Mở project trong Xcode", "Open project in Xcode")) { model.openInXcode(item) }
+                Button(L("Hiện project trong Finder", "Show project in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([workspace]) }
             }
         }
     }
@@ -217,7 +217,7 @@ private struct DerivedDataRow: View {
             parts.append(item.url.lastPathComponent)
         }
         if let date = item.lastAccessed {
-            parts.append((item.isProject ? "mở lần cuối " : "cập nhật ") + date.relativeVietnamese)
+            parts.append((item.isProject ? L("mở lần cuối ", "last opened ") : L("cập nhật ", "updated ")) + date.relativeText)
         }
         return parts.joined(separator: " · ")
     }

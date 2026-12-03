@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class UninstallerFeature: Feature {
     let id = "uninstaller"
-    let title = "Gỡ ứng dụng"
+    var title: String { L("Gỡ ứng dụng", "Uninstaller") }
     let systemImage = "square.grid.2x2"
     let group = SidebarGroup.apps
     let colors = GradientPair.blue
@@ -27,7 +27,7 @@ final class UninstallerFeature: Feature {
 @MainActor
 final class LeftoversFeature: Feature {
     let id = "leftovers"
-    let title = "Rác app đã gỡ"
+    var title: String { L("Rác app đã gỡ", "App Leftovers") }
     let systemImage = "trash.slash"
     let group = SidebarGroup.apps
     let colors = GradientPair.orange

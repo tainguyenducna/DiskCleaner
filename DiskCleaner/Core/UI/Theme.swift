@@ -12,9 +12,9 @@ enum ThemeMode: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: "Sáng"
-        case .dark: "Tối"
-        case .system: "Theo hệ thống"
+        case .light: L("Sáng", "Light")
+        case .dark: L("Tối", "Dark")
+        case .system: L("Theo hệ thống", "System")
         }
     }
 

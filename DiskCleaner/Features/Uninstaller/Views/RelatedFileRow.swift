@@ -41,7 +41,7 @@ struct RelatedFileRow: View {
         .contentShape(Rectangle())
         .onTapGesture { isSelected?.wrappedValue.toggle() }
         .contextMenu {
-            Button("Hiện trong Finder") {
+            Button(L("Hiện trong Finder", "Show in Finder")) {
                 NSWorkspace.shared.activateFileViewerSelecting([file.url])
             }
         }

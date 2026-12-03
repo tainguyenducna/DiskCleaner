@@ -46,6 +46,19 @@ final class AppState {
         )
     }
 
+    /// Tiếng Việt or English; stored in `UserDefaults`, Vietnamese by default. Views showing an
+    /// `L(...)` text redraw on their own when it changes.
+    var languageBinding: Binding<AppLanguage> {
+        Binding(
+            get: { Localization.shared.language },
+            set: { newValue in
+                guard newValue != Localization.shared.language else { return }
+                Localization.shared.language = newValue
+                UserDefaults.standard.set(newValue.rawValue, forKey: AppLanguage.storageKey)
+            }
+        )
+    }
+
     /// Restyles every window, dialog and menu of the app.
     func applyTheme() {
         NSApp.appearance = themeMode.appearance

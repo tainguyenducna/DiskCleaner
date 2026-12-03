@@ -10,8 +10,8 @@ struct SystemCleanupView: View {
 
         VStack(spacing: 0) {
             FeatureHeader(
-                title: "Dọn hệ thống",
-                subtitle: "Cache, simulator, runtime và thư mục lớn đang chiếm dung lượng.",
+                title: L("Dọn hệ thống", "System Cleanup"),
+                subtitle: L("Cache, simulator, runtime và thư mục lớn đang chiếm dung lượng.", "Caches, simulators, runtimes and large folders taking up space."),
                 systemImage: "sparkles",
                 chips: headerChips
             )
@@ -20,11 +20,11 @@ struct SystemCleanupView: View {
             }
             if model.needsFullDiskAccess {
                 Banner(
-                    text: "Một số mục cần Full Disk Access. Cấp quyền cho DiskCleaner trong System Settings rồi quét lại.",
+                    text: L("Một số mục cần Full Disk Access. Cấp quyền cho DiskCleaner trong System Settings rồi quét lại.", "Some items need Full Disk Access. Grant it to DiskCleaner in System Settings, then scan again."),
                     systemImage: "lock.fill",
                     tint: .blue
                 ) {
-                    Button("Mở cài đặt") { openFullDiskAccessSettings() }
+                    Button(L("Mở cài đặt", "Open Settings")) { openFullDiskAccessSettings() }
                 }
             }
 
@@ -47,16 +47,16 @@ struct SystemCleanupView: View {
             .overlay {
                 if model.items.isEmpty {
                     if model.isScanning {
-                        ProgressView("Đang quét…")
+                        ProgressView(L("Đang quét…", "Scanning…"))
                     } else if !model.hasScanned {
                         ScanPrompt(
-                            title: "Chưa quét",
-                            message: "Bấm Quét để tìm cache, simulator, runtime và thư mục lớn có thể dọn."
+                            title: L("Chưa quét", "Not scanned yet"),
+                            message: L("Bấm Quét để tìm cache, simulator, runtime và thư mục lớn có thể dọn.", "Press Scan to find caches, simulators, runtimes and large folders you can clean.")
                         ) {
                             Task { await model.scan() }
                         }
                     } else {
-                        ContentUnavailableView("Không có gì để dọn", systemImage: "sparkles")
+                        ContentUnavailableView(L("Không có gì để dọn", "Nothing to clean"), systemImage: "sparkles")
                     }
                 }
             }
@@ -66,7 +66,7 @@ struct SystemCleanupView: View {
                     selectedCount: model.selectedItems.count,
                     totalCount: model.selectableCount,
                     selectedBytes: model.selectedSize,
-                    actionTitle: "Xóa",
+                    actionTitle: L("Xóa", "Delete"),
                     isWorking: model.isCleaning,
                     isActionDisabled: model.isScanning,
                     setAllSelected: { model.setAllSelected($0) },
@@ -77,7 +77,7 @@ struct SystemCleanupView: View {
         .toolbar { toolbar }
         .disabled(model.isCleaning)
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
-            Button("Xóa", role: .destructive) {
+            Button(L("Xóa", "Delete"), role: .destructive) {
                 Task { await model.cleanSelected() }
             }
         } message: {
@@ -92,10 +92,10 @@ struct SystemCleanupView: View {
 
     private var headerChips: [HeaderChip] {
         var chips: [HeaderChip] = []
-        if let free = model.freeSpace { chips.append(HeaderChip(text: "Còn trống \(free.formattedBytes)")) }
+        if let free = model.freeSpace { chips.append(HeaderChip(text: L("Còn trống \(free.formattedBytes)", "\(free.formattedBytes) free"))) }
         if model.hasScanned, let scannedAt = model.scannedAt {
             let total = model.items.reduce(0) { $0 + $1.sizeBytes }
-            chips.append(HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.items.count) mục · \(total.formattedBytes)"))
+            chips.append(HeaderChip(text: L("\(scannedAt.scanTimeText) · \(model.items.count) mục · \(total.formattedBytes)", "\(scannedAt.scanTimeText) · \(model.items.count) items · \(total.formattedBytes)")))
         }
         return chips
     }
@@ -104,7 +104,7 @@ struct SystemCleanupView: View {
     private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .navigation) {
             if let free = model.freeSpace {
-                Label("Còn trống \(free.formattedBytes)", systemImage: "internaldrive")
+                Label(L("Còn trống \(free.formattedBytes)", "\(free.formattedBytes) free"), systemImage: "internaldrive")
                     .labelStyle(.titleAndIcon)
                     .monospacedDigit()
             }
@@ -116,30 +116,30 @@ struct SystemCleanupView: View {
             Button {
                 Task { await model.scan() }
             } label: {
-                Label(model.hasScanned ? "Quét lại" : "Quét", systemImage: "arrow.clockwise")
+                Label(model.hasScanned ? L("Quét lại", "Rescan") : L("Quét", "Scan"), systemImage: "arrow.clockwise")
             }
             .keyboardShortcut("r", modifiers: .command)
             .disabled(model.isScanning)
 
             Menu {
-                Button("Sửa danh sách quét (rules.json)") {
+                Button(L("Sửa danh sách quét (rules.json)", "Edit scan list (rules.json)")) {
                     NSWorkspace.shared.open(RulesStore.userRulesURL)
                 }
-                Button("Hiện rules.json trong Finder") {
+                Button(L("Hiện rules.json trong Finder", "Show rules.json in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([RulesStore.userRulesURL])
                 }
                 Divider()
-                Button("Khôi phục danh sách mặc định") {
+                Button(L("Khôi phục danh sách mặc định", "Restore default list")) {
                     Task { await model.resetRules() }
                 }
             } label: {
-                Label("Cấu hình", systemImage: "slider.horizontal.3")
+                Label(L("Cấu hình", "Configuration"), systemImage: "slider.horizontal.3")
             }
         }
     }
 
     private var confirmTitle: String {
-        "Xóa \(model.selectedItems.count) mục (\(model.selectedSize.formattedBytes))?"
+        L("Xóa \(model.selectedItems.count) mục (\(model.selectedSize.formattedBytes))?", "Delete \(model.selectedItems.count) items (\(model.selectedSize.formattedBytes))?")
     }
 
     private var confirmMessage: String {
@@ -149,8 +149,8 @@ struct SystemCleanupView: View {
             if item.goesToTrash { trashed += 1 } else { permanent += 1 }
         }
         var lines: [String] = []
-        if permanent > 0 { lines.append("\(permanent) mục sẽ bị xóa vĩnh viễn.") }
-        if trashed > 0 { lines.append("\(trashed) mục chuyển vào Thùng rác, dọn Thùng rác thì mới trống thêm dung lượng.") }
+        if permanent > 0 { lines.append(L("\(permanent) mục sẽ bị xóa vĩnh viễn.", "\(permanent) items will be deleted permanently.")) }
+        if trashed > 0 { lines.append(L("\(trashed) mục chuyển vào Thùng rác, dọn Thùng rác thì mới trống thêm dung lượng.", "\(trashed) items go to the Trash; empty it to free the space.")) }
         return lines.joined(separator: "\n")
     }
 
@@ -171,9 +171,9 @@ private struct GroupHeader: View {
             GroupPill(title: group.title, bytes: items.reduce(0) { $0 + $1.sizeBytes })
             Text(group.subtitle).font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Button("Chọn hết") { model.setSelected(true, for: group) }
+            Button(L("Chọn hết", "Select all")) { model.setSelected(true, for: group) }
                 .buttonStyle(.link)
-            Button("Bỏ chọn") { model.setSelected(false, for: group) }
+            Button(L("Bỏ chọn", "Deselect")) { model.setSelected(false, for: group) }
                 .buttonStyle(.link)
         }
         .padding(.vertical, 4)
@@ -224,12 +224,12 @@ private struct ItemRow: View {
         .onTapGesture { if item.isAccessible { isSelected.toggle() } }
         .contextMenu {
             if let url = item.fileURL {
-                Button("Hiện trong Finder") {
+                Button(L("Hiện trong Finder", "Show in Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
             }
             if item.simulatorUDID != nil {
-                Button("Erase simulator (xóa app và dữ liệu, giữ máy ảo)") {
+                Button(L("Erase simulator (xóa app và dữ liệu, giữ máy ảo)", "Erase simulator (delete apps and data, keep the device)")) {
                     Task { await model.eraseSimulator(item) }
                 }
             }

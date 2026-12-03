@@ -8,9 +8,9 @@ enum MemoryPressure: Int, Sendable {
 
     var title: String {
         switch self {
-        case .normal: "Bình thường"
-        case .warning: "Cao"
-        case .critical: "Nghiêm trọng"
+        case .normal: L("Bình thường", "Normal")
+        case .warning: L("Cao", "High")
+        case .critical: L("Nghiêm trọng", "Critical")
         }
     }
 }
