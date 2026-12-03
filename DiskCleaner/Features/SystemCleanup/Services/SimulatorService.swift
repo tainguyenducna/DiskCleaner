@@ -41,7 +41,7 @@ enum SimulatorService {
                     if unavailable {
                         note = L("Không dùng được nữa (runtime đã bị xóa)", "No longer usable (runtime deleted)")
                     } else if device.state == "Booted" {
-                        note = L("Đang chạy – nên tắt trước khi xóa", "Running – shut it down before deleting")
+                        note = L("Đang chạy – sẽ được tắt trước khi xóa", "Running – it is shut down before deleting")
                     }
                     items.append(CleanItem(
                         id: "sim:" + device.udid,
@@ -97,7 +97,11 @@ enum SimulatorService {
 
     // MARK: - Actions
 
+    /// A running simulator cannot be deleted, so a failed delete shuts it down and tries again.
+    /// Shutting down first every time would cost one extra `simctl` call per simulator.
     static func deleteSimulator(udid: String) async throws {
+        if await Shell.run(Shell.xcrun, ["simctl", "delete", udid]).status == 0 { return }
+        _ = await Shell.run(Shell.xcrun, ["simctl", "shutdown", udid])
         try await simctl(["delete", udid])
     }
 
