@@ -7,6 +7,7 @@ final class UninstallerFeature: Feature {
     let title = "Gỡ ứng dụng"
     let systemImage = "square.grid.2x2"
     let group = SidebarGroup.apps
+    let colors = GradientPair.blue
 
     private let model: UninstallerModel
 
@@ -29,6 +30,7 @@ final class LeftoversFeature: Feature {
     let title = "Rác app đã gỡ"
     let systemImage = "trash.slash"
     let group = SidebarGroup.apps
+    let colors = GradientPair.orange
 
     private let model: UninstallerModel
 

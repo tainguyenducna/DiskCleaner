@@ -15,10 +15,17 @@ final class SystemCleanupModel {
     private var rules = Rules.empty
     /// Nothing is scanned until the user presses "Quét".
     private(set) var hasScanned = false
+    private(set) var scannedAt: Date?
 
     var selectedItems: [CleanItem] { items.filter { selection.contains($0.id) } }
     var selectedSize: Int64 { selectedItems.reduce(0) { $0 + $1.sizeBytes } }
     var needsFullDiskAccess: Bool { items.contains { !$0.isAccessible } }
+    /// Items a checkbox can tick: those DiskCleaner can read.
+    var selectableCount: Int { items.filter(\.isAccessible).count }
+
+    func setAllSelected(_ selected: Bool) {
+        selection = selected ? Set(items.filter(\.isAccessible).map(\.id)) : []
+    }
 
     func items(in group: CleanGroup) -> [CleanItem] {
         items.filter { $0.group == group }
@@ -48,6 +55,7 @@ final class SystemCleanupModel {
         selection.formIntersection(items.map(\.id))
         freeSpace = DiskUsage.freeSpace()
         hasScanned = true
+        scannedAt = Date()
     }
 
     func cleanSelected() async {

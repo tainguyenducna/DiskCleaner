@@ -7,6 +7,7 @@ final class SystemCleanupFeature: Feature {
     let title = "Dọn hệ thống"
     let systemImage = "sparkles"
     let group = SidebarGroup.cleanup
+    let colors = GradientPair.green
 
     private let model = SystemCleanupModel()
 

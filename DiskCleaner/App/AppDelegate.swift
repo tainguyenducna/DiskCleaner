@@ -9,7 +9,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     let state = AppState(features: FeatureRegistry.makeAll())
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        guard !Self.isRunningTests, FeatureFlags.backgroundMonitoring else { return }
+        guard !Self.isRunningTests else { return }
+        state.applyTheme()
+        guard FeatureFlags.backgroundMonitoring else { return }
         UNUserNotificationCenter.current().delegate = self
         state.start()
     }

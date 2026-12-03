@@ -47,6 +47,17 @@ struct MenuBarPanel: View {
     }
 }
 
+/// "View → Giao diện" submenu. A view of its own so the checkmark follows `AppState`.
+struct ThemeMenu: View {
+    let state: AppState
+
+    var body: some View {
+        Picker("Giao diện", selection: state.themeBinding) {
+            ForEach(ThemeMode.allCases) { Text($0.title).tag($0) }
+        }
+    }
+}
+
 /// "View" menu item. A view of its own so it re-reads `AppState` when the setting changes;
 /// a toggle built directly inside `.commands` keeps showing the value it was created with.
 struct MenuBarToggle: View {

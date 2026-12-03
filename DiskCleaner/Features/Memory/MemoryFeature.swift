@@ -7,6 +7,7 @@ final class MemoryFeature: MenuBarProviding {
     let title = "Bộ nhớ RAM"
     let systemImage = "memorychip"
     let group = SidebarGroup.performance
+    let colors = GradientPair.pink
 
     private lazy var model = MemoryModel(featureID: id)
 

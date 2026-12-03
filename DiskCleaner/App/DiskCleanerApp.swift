@@ -22,6 +22,7 @@ struct DiskCleanerApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(after: .toolbar) {
+                ThemeMenu(state: delegate.state)
                 MenuBarToggle(state: delegate.state)
             }
         }

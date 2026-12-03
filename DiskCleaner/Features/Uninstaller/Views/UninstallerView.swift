@@ -8,7 +8,13 @@ struct UninstallerView: View {
     var body: some View {
         @Bindable var model = model
 
-        Group {
+        VStack(spacing: 0) {
+            FeatureHeader(
+                title: "Gỡ ứng dụng",
+                subtitle: "Gỡ app cùng dữ liệu và cache của nó trong ~/Library.",
+                systemImage: "square.grid.2x2",
+                chips: headerChips
+            )
             if !model.hasScanned && !model.isScanning {
                 ScanPrompt(
                     title: "Chưa quét ứng dụng",
@@ -51,7 +57,9 @@ struct UninstallerView: View {
     private var splitView: some View {
         HSplitView {
             AppListPane()
-                .frame(minWidth: 260, idealWidth: 300, maxWidth: 420)
+                .card(radius: 18)
+                .padding(EdgeInsets(top: 0, leading: 20, bottom: 16, trailing: 6))
+                .frame(minWidth: 280, idealWidth: 320, maxWidth: 440)
             Group {
                 if let app = model.selectedApp {
                     AppDetailPane(app: app, isConfirming: $isConfirming)
@@ -61,8 +69,17 @@ struct UninstallerView: View {
                     ContentUnavailableView("Chọn một ứng dụng", systemImage: "app.dashed")
                 }
             }
-            .frame(minWidth: 440, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .card(radius: 18)
+            .padding(EdgeInsets(top: 0, leading: 6, bottom: 16, trailing: 20))
+            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private var headerChips: [HeaderChip] {
+        guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
+        let total = model.apps.reduce(0) { $0 + $1.totalSize }
+        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.apps.count) app · \(total.formattedBytes)")]
     }
 
     private var isUninstall: Bool {
@@ -97,18 +114,18 @@ private struct AppListPane: View {
         let apps = model.visibleApps
 
         VStack(spacing: 0) {
-            Picker("Lọc", selection: $model.filter) {
-                ForEach(AppFilter.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(8)
+            FilterChips(
+                selection: $model.filter,
+                options: AppFilter.allCases.map { ($0, $0.title, model.count(for: $0)) }
+            )
+            .padding(.vertical, 10)
 
             List(apps, selection: $model.selectedAppID) { app in
                 AppRow(app: app, isRunning: model.isRunning(app))
                     .tag(app.id)
             }
             .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
             .overlay {
                 if apps.isEmpty {
                     if model.isScanning {
@@ -193,9 +210,7 @@ private struct AppDetailPane: View {
                 }
             }
             quickSelect
-            Divider()
             fileList
-            Divider()
             footer(isRunning: isRunning)
         }
     }
@@ -205,17 +220,13 @@ private struct AppDetailPane: View {
             AppIcon(url: app.url, size: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.name).font(.title2.bold())
-                Text(app.bundleID)
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                if let version = app.version {
-                    Text("Phiên bản \(version)").font(.callout).foregroundStyle(.secondary)
-                }
+                status
                 HStack(spacing: 6) {
+                    if let version = app.version {
+                        Text("Phiên bản \(version)").font(.caption).foregroundStyle(.secondary)
+                    }
                     if app.isAppStore { Tag(text: "App Store", tint: .blue) }
                     if app.isRarelyUsed { Tag(text: "Ít dùng", tint: .orange) }
-                    Text(app.lastUsedText).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer()
@@ -230,6 +241,26 @@ private struct AppDetailPane: View {
         .padding(16)
     }
 
+    /// Like a chat's "online" line: running in green, otherwise when it was last opened.
+    private var status: some View {
+        let isRunning = model.isRunning(app)
+        return HStack(spacing: 6) {
+            if isRunning {
+                Circle().fill(.green).frame(width: 7, height: 7)
+                Text("Đang chạy").fontWeight(.semibold).foregroundStyle(.green)
+            } else {
+                Text(app.lastUsedText).foregroundStyle(.secondary)
+            }
+            Text("·").foregroundStyle(.secondary)
+            Text(app.bundleID)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .truncationMode(.middle)
+        }
+        .font(.callout)
+    }
+
     private var quickSelect: some View {
         HStack(spacing: 14) {
             Text("Chọn nhanh:").foregroundStyle(.secondary)
@@ -240,8 +271,7 @@ private struct AppDetailPane: View {
             Button("Bỏ chọn") { model.fileSelection = [] }
             Spacer()
         }
-        .buttonStyle(.link)
-        .font(.callout)
+        .buttonStyle(.soft)
         .padding(.horizontal, 16)
         .padding(.bottom, 10)
     }
@@ -256,17 +286,15 @@ private struct AppDetailPane: View {
                             RelatedFileRow(file: file, isSelected: Binding(contains: file.id, in: Bindable(model).fileSelection))
                         }
                     } header: {
-                        HStack {
-                            Label(kind.title, systemImage: kind.systemImage).font(.headline)
+                        HStack(spacing: 8) {
+                            GroupPill(title: kind.title, systemImage: kind.systemImage,
+                                      bytes: files.reduce(0) { $0 + $1.sizeBytes })
                             Text(kind.removesPermanently ? "xóa vĩnh viễn" : "vào Thùng rác")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             Spacer()
-                            Text(files.reduce(0) { $0 + $1.sizeBytes }.formattedBytes)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .monospacedDigit()
                         }
+                        .padding(.vertical, 4)
                     }
                 }
             }
@@ -276,27 +304,27 @@ private struct AppDetailPane: View {
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
     }
 
     private func footer(isRunning: Bool) -> some View {
         let selected = model.selectedFiles
         let removesApp = selected.contains { $0.kind == .bundle }
 
-        return HStack {
-            Text("Đã chọn \(selected.count) mục · \(selected.reduce(0) { $0 + $1.sizeBytes }.formattedBytes)")
-                .monospacedDigit()
-            Spacer()
-            if model.isWorking {
-                ProgressView().controlSize(.small)
-                Text("Đang xóa…").foregroundStyle(.secondary)
-            }
-            Button(removesApp ? "Gỡ cài đặt" : "Xóa dữ liệu đã chọn", role: .destructive) { isConfirming = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(selected.isEmpty || isRunning || model.isWorking || model.isScanning)
-        }
-        .padding(12)
+        return SelectionBar(
+            selectedCount: selected.count,
+            totalCount: app.allFiles.count,
+            selectedBytes: selected.reduce(0) { $0 + $1.sizeBytes },
+            actionTitle: removesApp ? "Gỡ cài đặt" : "Xóa dữ liệu",
+            isWorking: model.isWorking,
+            isActionDisabled: isRunning || model.isScanning,
+            setAllSelected: { selectAll in
+                model.fileSelection = selectAll ? Set(app.allFiles.map(\.id)) : []
+            },
+            action: { isConfirming = true }
+        )
+        .padding(.horizontal, -8)
+        .padding(.bottom, -6)
     }
 }
 

@@ -30,6 +30,8 @@ protocol Feature: AnyObject {
     var title: String { get }
     var systemImage: String { get }
     var group: SidebarGroup { get }
+    /// Colours of the sidebar icon, the screen's header icon and its scan button.
+    var colors: GradientPair { get }
     /// Short text on the right of the sidebar row, e.g. a count. Read inside a view body, so
     /// changes to the feature's observable model refresh it.
     var badge: String? { get }
@@ -41,6 +43,7 @@ protocol Feature: AnyObject {
 }
 
 extension Feature {
+    var colors: GradientPair { .blue }
     var badge: String? { nil }
     func start() async {}
 }
@@ -66,6 +69,7 @@ enum FeatureRegistry {
             UninstallerFeature(model: uninstaller),
             LeftoversFeature(model: uninstaller),
             DerivedDataFeature(),
+            SimulatorFoldersFeature(),
             MemoryFeature(),
         ]
     }

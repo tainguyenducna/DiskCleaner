@@ -8,6 +8,7 @@ final class DerivedDataFeature: Feature {
     let title = "DerivedData"
     let systemImage = "hammer"
     let group = SidebarGroup.developer
+    let colors = GradientPair.purple
 
     private let model = DerivedDataModel()
 

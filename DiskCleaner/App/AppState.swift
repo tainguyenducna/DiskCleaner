@@ -30,10 +30,32 @@ final class AppState {
 
     private static let showMenuBarKey = "app.showMenuBar"
 
+    /// Light, dark or following macOS; stored in `UserDefaults`, light by default.
+    private(set) var themeMode: ThemeMode
+
+    /// Writes only real changes, like `showMenuBarBinding`.
+    var themeBinding: Binding<ThemeMode> {
+        Binding(
+            get: { self.themeMode },
+            set: { newValue in
+                guard newValue != self.themeMode else { return }
+                self.themeMode = newValue
+                UserDefaults.standard.set(newValue.rawValue, forKey: ThemeMode.storageKey)
+                self.applyTheme()
+            }
+        )
+    }
+
+    /// Restyles every window, dialog and menu of the app.
+    func applyTheme() {
+        NSApp.appearance = themeMode.appearance
+    }
+
     init(features: [any Feature]) {
         self.features = features
         selectedFeatureID = features.first?.id
         showMenuBar = UserDefaults.standard.object(forKey: Self.showMenuBarKey) as? Bool ?? true
+        themeMode = ThemeMode.stored(UserDefaults.standard.string(forKey: ThemeMode.storageKey))
     }
 
     /// The first feature that offers a menu bar section.

@@ -11,6 +11,12 @@ struct MemoryView: View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
+            FeatureHeader(
+                title: "Bộ nhớ RAM",
+                subtitle: "RAM đang dùng, áp lực bộ nhớ và các app giữ nhiều RAM nhất.",
+                systemImage: "memorychip",
+                chips: headerChips
+            )
             if let snapshot = model.snapshot, snapshot.pressure != .normal {
                 Banner(
                     text: "Áp lực bộ nhớ \(snapshot.pressure.title.lowercased()): máy đang phải nén RAM và dùng swap nên có thể chậm. Thoát bớt các app dùng nhiều RAM bên dưới là cách hiệu quả nhất.",
@@ -26,11 +32,12 @@ struct MemoryView: View {
                         .frame(minWidth: 260)
                 }
                 .padding(16)
+                .card(radius: 18)
+                .padding(.horizontal, 20)
             } else {
                 ProgressView().padding(40)
             }
 
-            Divider()
             HStack {
                 Text("Đang dùng nhiều RAM").font(.headline)
                 Spacer()
@@ -40,8 +47,8 @@ struct MemoryView: View {
                 }
             }
             .toggleStyle(.checkbox)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 10)
 
             if model.alertsAvailable && model.alertsEnabled && !model.notificationsAllowed {
                 NotificationsBlockedBanner()
@@ -51,8 +58,8 @@ struct MemoryView: View {
                 ConsumerRow(consumer: consumer, onForceQuit: { forceQuitTarget = consumer })
             }
             .listStyle(.inset)
+            .themedList()
 
-            Divider()
             footer
         }
         // Everything stops when the user leaves this screen.
@@ -93,9 +100,19 @@ struct MemoryView: View {
                 ProgressView().controlSize(.small)
             }
             Button("Giải phóng cache RAM…") { isConfirmingPurge = true }
+                .buttonStyle(.soft)
                 .disabled(model.isPurging)
         }
-        .padding(12)
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+    }
+
+    private var headerChips: [HeaderChip] {
+        guard let snapshot = model.snapshot else { return [] }
+        return [
+            HeaderChip(text: "\(snapshot.used.formattedMemory) / \(snapshot.total.formattedMemory)"),
+            HeaderChip(text: "Áp lực: \(snapshot.pressure.title)", tint: snapshot.pressure.color),
+        ]
     }
 }
 

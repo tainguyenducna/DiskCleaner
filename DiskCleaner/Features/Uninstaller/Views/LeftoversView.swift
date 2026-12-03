@@ -9,6 +9,12 @@ struct LeftoversView: View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
+            FeatureHeader(
+                title: "Rác app đã gỡ",
+                subtitle: "File còn sót trong ~/Library của các app không còn trên máy.",
+                systemImage: "trash.slash",
+                chips: headerChips
+            )
             Banner(
                 text: "File trong ~/Library của các app không còn cài trên máy, nhận diện theo bundle ID. Kiểm tra trước khi xóa: dữ liệu chuyển vào Thùng rác, cache và log thì xóa hẳn.",
                 systemImage: "info.circle.fill",
@@ -21,6 +27,7 @@ struct LeftoversView: View {
                 }
             }
             .listStyle(.inset)
+            .themedList()
             .overlay {
                 if model.leftovers.isEmpty {
                     if model.isScanning {
@@ -38,8 +45,25 @@ struct LeftoversView: View {
                 }
             }
 
-            Divider()
-            footer
+            if model.hasScanned && !model.leftovers.isEmpty {
+                let selected = model.selectedLeftovers
+                SelectionBar(
+                    selectedCount: selected.count,
+                    totalCount: model.leftovers.count,
+                    selectedBytes: selected.reduce(0) { $0 + $1.sizeBytes },
+                    unit: "app",
+                    actionTitle: "Xóa",
+                    isWorking: model.isWorking,
+                    isActionDisabled: model.isScanning,
+                    selectAllHelp: "Không chọn các mục có cùng nhà phát triển với app đang cài",
+                    setAllSelected: { selectAll in
+                        model.leftoverSelection = selectAll
+                            ? Set(model.leftovers.filter { $0.sameVendorApp == nil }.map(\.id))
+                            : []
+                    },
+                    action: { isConfirming = true }
+                )
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -68,30 +92,9 @@ struct LeftoversView: View {
         }
     }
 
-    private var footer: some View {
-        let selected = model.selectedLeftovers
-        return HStack {
-            Button("Chọn hết") {
-                model.leftoverSelection = Set(model.leftovers.filter { $0.sameVendorApp == nil }.map(\.id))
-            }
-            .buttonStyle(.link)
-            .help("Không chọn các mục có cùng nhà phát triển với app đang cài")
-            Button("Bỏ chọn") { model.leftoverSelection = [] }
-                .buttonStyle(.link)
-            Text("Đã chọn \(selected.count) app · \(selected.reduce(0) { $0 + $1.sizeBytes }.formattedBytes)")
-                .monospacedDigit()
-            Spacer()
-            if model.isWorking {
-                ProgressView().controlSize(.small)
-                Text("Đang xóa…").foregroundStyle(.secondary)
-            }
-            Button("Xóa rác đã chọn", role: .destructive) { isConfirming = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(selected.isEmpty || model.isWorking || model.isScanning)
-        }
-        .padding(12)
+    private var headerChips: [HeaderChip] {
+        guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
+        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.leftovers.count) app · \(model.leftoversSize.formattedBytes)")]
     }
 
     private var confirmTitle: String {

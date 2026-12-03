@@ -9,6 +9,12 @@ struct DerivedDataView: View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
+            FeatureHeader(
+                title: "DerivedData",
+                subtitle: "Dung lượng build của Xcode theo từng project.",
+                systemImage: "hammer",
+                chips: headerChips
+            )
             if model.isXcodeRunning {
                 Banner(
                     text: "Xcode đang chạy. Xóa DerivedData của project đang mở thì lần build tới sẽ build lại từ đầu; nếu đang build có thể báo lỗi – build lại là được.",
@@ -18,7 +24,6 @@ struct DerivedDataView: View {
             }
             if model.hasScanned {
                 summary
-                Divider()
             }
 
             List {
@@ -37,11 +42,12 @@ struct DerivedDataView: View {
                             DerivedDataRow(item: item, isSelected: Binding(contains: item.id, in: $model.selection))
                         }
                     } header: {
-                        sectionHeader("Cache dùng chung – mọi project build chậm hơn ở lần đầu sau khi xóa", items: model.sharedCaches)
+                        sectionHeader("Cache dùng chung", note: "mọi project build chậm hơn ở lần đầu sau khi xóa", items: model.sharedCaches)
                     }
                 }
             }
             .listStyle(.inset)
+            .themedList()
             .overlay {
                 if model.items.isEmpty {
                     if model.isScanning {
@@ -59,8 +65,18 @@ struct DerivedDataView: View {
                 }
             }
 
-            Divider()
-            footer
+            if model.hasScanned && !model.items.isEmpty {
+                SelectionBar(
+                    selectedCount: model.selectedItems.count,
+                    totalCount: model.items.count,
+                    selectedBytes: model.selectedSize,
+                    actionTitle: "Xóa vĩnh viễn",
+                    isWorking: model.isDeleting,
+                    isActionDisabled: model.isScanning,
+                    setAllSelected: { model.select($0 ? .all : .none) },
+                    action: { isConfirming = true }
+                )
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -97,13 +113,15 @@ struct DerivedDataView: View {
 
     private var summary: some View {
         HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(model.totalSize.formattedBytes).font(.title.bold()).monospacedDigit()
-                Text(model.root.path.abbreviatingHome).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-            }
+            Text(model.root.path.abbreviatingHome)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .lineLimit(1)
+                .truncationMode(.middle)
             Spacer()
-            HStack(spacing: 14) {
-                Text("Chọn nhanh:").foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text("Chọn nhanh:").foregroundStyle(.secondary).font(.callout)
                 Button("Project đã bị xóa (\(model.orphanedCount))") { model.select(.orphaned) }
                     .disabled(model.orphanedCount == 0)
                     .help("Project file không còn trên máy – DerivedData này sẽ không bao giờ được dùng lại")
@@ -113,37 +131,26 @@ struct DerivedDataView: View {
                 Button("Tất cả") { model.select(.all) }
                 Button("Bỏ chọn") { model.select(.none) }
             }
-            .buttonStyle(.link)
-            .font(.callout)
+            .buttonStyle(.soft)
         }
-        .padding(16)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 12)
     }
 
-    private func sectionHeader(_ title: String, items: [DerivedDataItem]) -> some View {
-        HStack {
-            Text(title).font(.headline)
-            Spacer()
-            Text(items.reduce(0) { $0 + $1.sizeBytes }.formattedBytes)
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
-        }
-    }
-
-    private var footer: some View {
-        HStack {
-            Text("Đã chọn \(model.selectedItems.count) mục · \(model.selectedSize.formattedBytes)")
-                .monospacedDigit()
-            Spacer()
-            if model.isDeleting {
-                ProgressView().controlSize(.small)
-                Text("Đang xóa…").foregroundStyle(.secondary)
+    private func sectionHeader(_ title: String, note: String? = nil, items: [DerivedDataItem]) -> some View {
+        HStack(spacing: 8) {
+            GroupPill(title: title, bytes: items.reduce(0) { $0 + $1.sizeBytes })
+            if let note {
+                Text(note).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
-            Button("Xóa các mục đã chọn", role: .destructive) { isConfirming = true }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(model.selection.isEmpty || model.isDeleting || model.isScanning)
+            Spacer()
         }
-        .padding(12)
+        .padding(.vertical, 4)
+    }
+
+    private var headerChips: [HeaderChip] {
+        guard model.hasScanned, let scannedAt = model.scannedAt else { return [] }
+        return [HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.projects.count) project · \(model.totalSize.formattedBytes)")]
     }
 
     private var confirmTitle: String {

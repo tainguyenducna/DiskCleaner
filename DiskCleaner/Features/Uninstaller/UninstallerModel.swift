@@ -16,15 +16,30 @@ enum AppSort: String, CaseIterable, Identifiable {
 }
 
 enum AppFilter: String, CaseIterable, Identifiable {
-    case all, rarelyUsed, appStore
+    case all, running, large, rarelyUsed, appStore
+
+    /// "Trên 1 GB": app and data together.
+    static let largeBytes: Int64 = 1_000_000_000
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .all: "Tất cả"
+        case .running: "Đang chạy"
+        case .large: "Trên 1 GB"
         case .rarelyUsed: "Ít dùng"
         case .appStore: "App Store"
+        }
+    }
+
+    func matches(_ app: InstalledApp, isRunning: Bool) -> Bool {
+        switch self {
+        case .all: true
+        case .running: isRunning
+        case .large: app.totalSize >= Self.largeBytes
+        case .rarelyUsed: app.isRarelyUsed
+        case .appStore: app.isAppStore
         }
     }
 }
@@ -37,6 +52,7 @@ final class UninstallerModel {
     private(set) var isScanning = false
     private(set) var isWorking = false
     private(set) var hasScanned = false
+    private(set) var scannedAt: Date?
     var report: OperationReport?
 
     var selectedAppID: String? {
@@ -70,19 +86,22 @@ final class UninstallerModel {
 
     var selectedApp: InstalledApp? { apps.first { $0.id == selectedAppID } }
 
-    var visibleApps: [InstalledApp] {
+    /// Apps the search box lets through, before the filter chips.
+    private var searchedApps: [InstalledApp] {
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        let filtered = apps.filter { app in
-            let matchesQuery = query.isEmpty
-                || app.name.localizedCaseInsensitiveContains(query)
-                || app.bundleID.localizedCaseInsensitiveContains(query)
-            let matchesFilter = switch filter {
-            case .all: true
-            case .rarelyUsed: app.isRarelyUsed
-            case .appStore: app.isAppStore
-            }
-            return matchesQuery && matchesFilter
+        guard !query.isEmpty else { return apps }
+        return apps.filter { app in
+            app.name.localizedCaseInsensitiveContains(query) || app.bundleID.localizedCaseInsensitiveContains(query)
         }
+    }
+
+    /// Number shown on a filter chip: what the list would show with that chip.
+    func count(for filter: AppFilter) -> Int {
+        searchedApps.filter { filter.matches($0, isRunning: isRunning($0)) }.count
+    }
+
+    var visibleApps: [InstalledApp] {
+        let filtered = searchedApps.filter { filter.matches($0, isRunning: isRunning($0)) }
         return filtered.sorted { lhs, rhs in
             switch sort {
             case .size: lhs.totalSize > rhs.totalSize
@@ -143,6 +162,7 @@ final class UninstallerModel {
         if selectedApp == nil { selectedAppID = visibleApps.first?.id }
         resetFileSelection()
         hasScanned = true
+        scannedAt = Date()
     }
 
     // MARK: - Delete

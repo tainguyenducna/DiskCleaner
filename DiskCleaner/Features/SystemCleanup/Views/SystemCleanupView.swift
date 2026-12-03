@@ -9,6 +9,12 @@ struct SystemCleanupView: View {
         @Bindable var model = model
 
         VStack(spacing: 0) {
+            FeatureHeader(
+                title: "Dọn hệ thống",
+                subtitle: "Cache, simulator, runtime và thư mục lớn đang chiếm dung lượng.",
+                systemImage: "sparkles",
+                chips: headerChips
+            )
             if let error = model.rulesError {
                 Banner(text: error, systemImage: "exclamationmark.triangle.fill", tint: .orange)
             }
@@ -37,6 +43,7 @@ struct SystemCleanupView: View {
                 }
             }
             .listStyle(.inset)
+            .themedList()
             .overlay {
                 if model.items.isEmpty {
                     if model.isScanning {
@@ -54,8 +61,18 @@ struct SystemCleanupView: View {
                 }
             }
 
-            Divider()
-            footer
+            if model.hasScanned && !model.items.isEmpty {
+                SelectionBar(
+                    selectedCount: model.selectedItems.count,
+                    totalCount: model.selectableCount,
+                    selectedBytes: model.selectedSize,
+                    actionTitle: "Xóa",
+                    isWorking: model.isCleaning,
+                    isActionDisabled: model.isScanning,
+                    setAllSelected: { model.setAllSelected($0) },
+                    action: { isConfirming = true }
+                )
+            }
         }
         .toolbar { toolbar }
         .disabled(model.isCleaning)
@@ -73,20 +90,14 @@ struct SystemCleanupView: View {
 
     // MARK: - Pieces
 
-    private var footer: some View {
-        HStack {
-            Text("Đã chọn \(model.selectedItems.count) mục · \(model.selectedSize.formattedBytes)")
-                .monospacedDigit()
-            Spacer()
-            if model.isCleaning {
-                ProgressView().controlSize(.small)
-                Text("Đang xóa…").foregroundStyle(.secondary)
-            }
-            Button("Xóa các mục đã chọn", role: .destructive) { isConfirming = true }
-                .keyboardShortcut(.delete, modifiers: .command)
-                .disabled(model.selection.isEmpty || model.isCleaning || model.isScanning)
+    private var headerChips: [HeaderChip] {
+        var chips: [HeaderChip] = []
+        if let free = model.freeSpace { chips.append(HeaderChip(text: "Còn trống \(free.formattedBytes)")) }
+        if model.hasScanned, let scannedAt = model.scannedAt {
+            let total = model.items.reduce(0) { $0 + $1.sizeBytes }
+            chips.append(HeaderChip(text: "\(scannedAt.scanTimeText) · \(model.items.count) mục · \(total.formattedBytes)"))
         }
-        .padding(12)
+        return chips
     }
 
     @ToolbarContentBuilder
@@ -157,13 +168,9 @@ private struct GroupHeader: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(group.title).font(.headline)
-                Text(group.subtitle).font(.caption).foregroundStyle(.secondary)
-            }
+            GroupPill(title: group.title, bytes: items.reduce(0) { $0 + $1.sizeBytes })
+            Text(group.subtitle).font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Text(items.reduce(0) { $0 + $1.sizeBytes }.formattedBytes)
-                .font(.caption).foregroundStyle(.secondary).monospacedDigit()
             Button("Chọn hết") { model.setSelected(true, for: group) }
                 .buttonStyle(.link)
             Button("Bỏ chọn") { model.setSelected(false, for: group) }

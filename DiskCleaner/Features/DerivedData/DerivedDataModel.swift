@@ -13,6 +13,7 @@ final class DerivedDataModel {
     private(set) var isScanning = false
     private(set) var isDeleting = false
     private(set) var hasScanned = false
+    private(set) var scannedAt: Date?
     private(set) var isXcodeRunning = false
     var report: OperationReport?
 
@@ -38,6 +39,7 @@ final class DerivedDataModel {
         items = await Task.detached(priority: .userInitiated) { await scanner.scan() }.value
         selection.formIntersection(items.map(\.id))
         hasScanned = true
+        scannedAt = Date()
     }
 
     func select(_ quick: QuickSelect) {
