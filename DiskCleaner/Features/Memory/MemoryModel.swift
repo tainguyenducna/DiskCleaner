@@ -36,7 +36,8 @@ final class MemoryModel {
 
     static let statsInterval: Duration = .seconds(2)
     static let processInterval: Duration = .seconds(3)
-    static let historyLength = 90
+    /// A constant, so it can be read off the main actor (default argument of `demoHistory`).
+    nonisolated static let historyLength = 90
 
     var visibleConsumers: [MemoryConsumer] {
         Array(consumers.filter { showProtected || !$0.isProtected }.prefix(40))
