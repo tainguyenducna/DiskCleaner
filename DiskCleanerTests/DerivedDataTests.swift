@@ -50,6 +50,31 @@ struct DerivedDataTests {
         #expect(!guardian.isAllowed(project))
     }
 
+    @Test func customLocationOutsideHomeOpensOnlyItsContents() throws {
+        let home = try TempHome()
+        let disk = try TempHome() // another volume, outside the home folder
+        let root = try disk.make("Builds/DerivedData/")
+        let project = try disk.make("Builds/DerivedData/App-\(Self.hash)/")
+        let guardian = PathGuard(rules: home.rules(), home: home.path).openingContents(of: root)
+
+        #expect(guardian.isAllowed(project))
+        #expect(!guardian.isAllowed(root))
+        #expect(!guardian.isAllowed(root.deletingLastPathComponent()))
+        #expect(!guardian.isAllowed(disk.url.appendingPathComponent("Other")))
+        // Without opening, nothing outside home is allowed.
+        #expect(!PathGuard(rules: home.rules(), home: home.path).isAllowed(project))
+    }
+
+    @Test func customLocationNearTheRootIsNotOpened() throws {
+        let home = try TempHome()
+        let base = PathGuard(rules: home.rules(), home: home.path)
+        // A DerivedData setting pointing at a whole disk, `/`, or home must not open it.
+        #expect(!base.openingContents(of: URL(fileURLWithPath: "/Volumes/SSD")).isAllowed(URL(fileURLWithPath: "/Volumes/SSD/Projects")))
+        #expect(!base.openingContents(of: URL(fileURLWithPath: "/")).isAllowed(URL(fileURLWithPath: "/etc/hosts")))
+        let homeParent = home.url.deletingLastPathComponent()
+        #expect(!base.openingContents(of: homeParent).isAllowed(homeParent.appendingPathComponent("someone-else")))
+    }
+
     @Test func removerDeletesProjectButNotRoot() async throws {
         let home = try TempHome()
         let root = derivedData(in: home)

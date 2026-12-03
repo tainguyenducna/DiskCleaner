@@ -22,13 +22,24 @@ struct PathGuard: Sendable {
             .map { URL(fileURLWithPath: $0).standardizedFileURL.path }
     }
 
-    /// A copy that may delete what is inside the protected `folder`, but still never `folder`
-    /// itself, its parents, or any other protected path. Only the DerivedData feature uses it;
-    /// every other screen keeps DerivedData fully protected.
+    /// A copy that may delete what is inside `folder`, but still never `folder` itself, its
+    /// parents, or any other protected path. Only the DerivedData feature uses it; every other
+    /// screen keeps DerivedData fully protected.
+    ///
+    /// `folder` may lie outside the home folder (a custom DerivedData location on another disk).
+    /// It is ignored when it is too close to the root to be a build folder (`/`, `/Volumes/SSD`,
+    /// `/Users`) or when it is the home folder or one of its parents.
     func openingContents(of folder: URL) -> PathGuard {
         var copy = self
-        copy.openFolders.insert(folder.standardizedFileURL.path)
+        for path in [folder.standardizedFileURL.path, folder.resolvingSymlinksInPath().path]
+        where Self.canOpen(path, home: home) {
+            copy.openFolders.insert(path)
+        }
         return copy
+    }
+
+    private static func canOpen(_ path: String, home: String) -> Bool {
+        path.split(separator: "/").count >= 3 && path != home && !home.hasPrefix(path + "/")
     }
 
     func isAllowed(_ url: URL) -> Bool {
@@ -52,9 +63,9 @@ struct PathGuard: Sendable {
     }
 
     private func isAllowed(path: String) -> Bool {
-        if path == "/" || path == home || !path.hasPrefix(home + "/") {
-            return false
-        }
+        if path == "/" || path == home { return false }
+        let insideOpenFolder = openFolders.contains { path.hasPrefix($0 + "/") }
+        guard path.hasPrefix(home + "/") || insideOpenFolder else { return false }
         return !protectedPaths.contains { protected in
             if openFolders.contains(protected) {
                 return path == protected || protected.hasPrefix(path + "/")
