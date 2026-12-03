@@ -2,6 +2,8 @@
 
 A macOS app (SwiftUI) that finds what takes up space on your Mac and lets you clean it up safely. Vietnamese and English interface, light and dark themes.
 
+**[⬇ Download the latest version (.dmg)](https://github.com/tainguyenducna/DiskCleaner/releases/latest)** · macOS 14+, Apple Silicon and Intel · see [Install](#install) for the first launch
+
 ![Uninstaller](docs/images/uninstaller.jpg)
 
 > Screenshots use [demo mode](#demo-mode): all apps, projects and simulators shown are fictional.
