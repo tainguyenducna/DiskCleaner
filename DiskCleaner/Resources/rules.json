@@ -12,17 +12,17 @@
     "~/Library/Application Support/MobileSync"
   ],
   "fixedItems": [
-    { "title": "Cache npm", "path": "~/.npm/_cacache", "category": "Package", "group": "safe" },
-    { "title": "Cache Gradle", "path": "~/.gradle/caches", "category": "Package", "group": "safe" },
+    { "title": "Cache npm", "titleEn": "npm cache", "path": "~/.npm/_cacache", "category": "Package", "group": "safe" },
+    { "title": "Cache Gradle", "titleEn": "Gradle cache", "path": "~/.gradle/caches", "category": "Package", "group": "safe" },
     { "title": "IB Support", "path": "~/Library/Developer/Xcode/UserData/IB Support", "category": "Xcode", "group": "safe" },
-    { "title": "IB Support (bản cũ)", "path": "~/Library/Developer/Xcode/UserData/IB%20Support", "category": "Xcode", "group": "safe" },
+    { "title": "IB Support (bản cũ)", "titleEn": "IB Support (old)", "path": "~/Library/Developer/Xcode/UserData/IB%20Support", "category": "Xcode", "group": "safe" },
     { "title": "Documentation Cache", "path": "~/Library/Developer/Xcode/DocumentationCache", "category": "Xcode", "group": "safe" },
-    { "title": "Cache CoreSimulator", "path": "~/Library/Developer/CoreSimulator/Caches", "category": "Simulator", "group": "safe" },
-    { "title": "Log CoreSimulator", "path": "~/Library/Logs/CoreSimulator", "category": "Simulator", "group": "safe" },
-    { "title": "Xcode Products", "path": "~/Library/Developer/Xcode/Products", "category": "Xcode", "group": "review", "note": "Các bản build đã export" },
-    { "title": "Xcode Archives", "path": "~/Library/Developer/Xcode/Archives", "category": "Xcode", "group": "review", "note": "Giữ lại nếu còn cần dSYM hoặc export lại bản build" },
-    { "title": "Store pnpm", "path": "~/Library/pnpm/store", "category": "Package", "group": "review", "note": "Project dùng pnpm sẽ phải tải lại package" },
-    { "title": "Browser Playwright", "path": "~/Library/Caches/ms-playwright", "category": "Package", "group": "review", "note": "Phải chạy lại `npx playwright install`" }
+    { "title": "Cache CoreSimulator", "titleEn": "CoreSimulator cache", "path": "~/Library/Developer/CoreSimulator/Caches", "category": "Simulator", "group": "safe" },
+    { "title": "Log CoreSimulator", "titleEn": "CoreSimulator logs", "path": "~/Library/Logs/CoreSimulator", "category": "Simulator", "group": "safe" },
+    { "title": "Xcode Products", "path": "~/Library/Developer/Xcode/Products", "category": "Xcode", "group": "review", "note": "Các bản build đã export", "noteEn": "Exported builds" },
+    { "title": "Xcode Archives", "path": "~/Library/Developer/Xcode/Archives", "category": "Xcode", "group": "review", "note": "Giữ lại nếu còn cần dSYM hoặc export lại bản build", "noteEn": "Keep them if you still need the dSYMs or want to export a build again" },
+    { "title": "Store pnpm", "titleEn": "pnpm store", "path": "~/Library/pnpm/store", "category": "Package", "group": "review", "note": "Project dùng pnpm sẽ phải tải lại package", "noteEn": "Projects using pnpm will download their packages again" },
+    { "title": "Browser Playwright", "titleEn": "Playwright browsers", "path": "~/Library/Caches/ms-playwright", "category": "Package", "group": "review", "note": "Phải chạy lại `npx playwright install`", "noteEn": "Run `npx playwright install` again afterwards" }
   ],
   "folderScans": [
     {
@@ -54,6 +54,7 @@
     {
       "path": "~",
       "category": "Thư mục ẩn",
+      "categoryEn": "Hidden folders",
       "group": "review",
       "minSizeMB": 500,
       "hiddenOnly": true,

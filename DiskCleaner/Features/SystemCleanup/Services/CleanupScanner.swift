@@ -44,7 +44,8 @@ struct CleanupScanner: Sendable {
         return entries.compactMap { rule, url in
             let size = sizes[url.path] ?? 0
             guard size > 0 else { return nil }
-            return .path(url, title: rule.title, category: rule.category, group: rule.group, sizeBytes: size, note: rule.note)
+            return .path(url, title: rule.localizedTitle, category: rule.localizedCategory, group: rule.group, sizeBytes: size,
+                         note: rule.localizedNote)
         }
     }
 
@@ -76,7 +77,7 @@ struct CleanupScanner: Sendable {
             return .path(
                 url,
                 title: url.lastPathComponent,
-                category: folderScan.category,
+                category: folderScan.localizedCategory,
                 group: isNewest ? .review : folderScan.group,
                 sizeBytes: size,
                 note: isNewest ? L("Bản mới nhất – Xcode sẽ tải lại khi cắm thiết bị chạy bản này", "Newest version – Xcode downloads it again when a device on it is plugged in") : nil

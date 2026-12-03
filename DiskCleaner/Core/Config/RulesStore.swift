@@ -12,7 +12,9 @@ enum RulesStore {
         Bundle.main.url(forResource: "rules", withExtension: "json")
     }
 
-    /// Loads the user's rules, creating them from the bundled defaults on first run.
+    /// Loads the user's rules, creating them from the bundled defaults on first run. The copy is
+    /// brought up to date with the defaults (see `Rules.updated(from:)`): the bundled protected
+    /// paths always apply, and unchanged entries get their English texts.
     /// Falls back to the defaults, with an error message, when the user's file is invalid.
     static func load() -> (rules: Rules, error: String?) {
         let fileManager = FileManager.default
@@ -20,11 +22,12 @@ enum RulesStore {
         if !fileManager.fileExists(atPath: url.path) {
             resetToDefault()
         }
+        let defaults = bundledRules()
         do {
             let rules = try JSONDecoder().decode(Rules.self, from: Data(contentsOf: url))
-            return (rules, nil)
+            return (rules.updated(from: defaults), nil)
         } catch {
-            return (bundledRules(), L("Không đọc được \(url.path.abbreviatingHome): \(error). Đang dùng cấu hình mặc định.", "Cannot read \(url.path.abbreviatingHome): \(error). Using the default configuration."))
+            return (defaults, L("Không đọc được \(url.path.abbreviatingHome): \(error). Đang dùng cấu hình mặc định.", "Cannot read \(url.path.abbreviatingHome): \(error). Using the default configuration."))
         }
     }
 
