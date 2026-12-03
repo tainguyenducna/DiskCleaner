@@ -11,6 +11,7 @@ A macOS app (SwiftUI) that finds what takes up space on your Mac and lets you cl
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Install](#install)
+  - [Build from source](#build-from-source)
 - [Usage](#usage)
 - [Demo mode](#demo-mode)
 - [Safety](#safety)
@@ -43,13 +44,23 @@ The scan list can be customized in `~/Library/Application Support/DiskCleaner/ru
 
 ## Install
 
+Requires macOS 14 or later, on Apple Silicon or Intel.
+
+1. Download `DiskCleaner-<version>.dmg` from [Releases](https://github.com/tainguyenducna/DiskCleaner/releases/latest).
+2. Open it and drag **DiskCleaner** into **Applications**.
+3. The app is not notarized by Apple, so macOS blocks the first launch ("Apple could not verify…"). Allow it once, either way:
+   - Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to DiskCleaner; or
+   - Run `xattr -dr com.apple.quarantine /Applications/DiskCleaner.app` in Terminal.
+4. Optional: to scan and empty the Trash, grant it **Full Disk Access** in System Settings → Privacy & Security.
+
+### Build from source
+
 Requires Xcode and `xcodegen` (`brew install xcodegen`).
 
 ```sh
 ./scripts/build.sh --install   # build and install to /Applications/DiskCleaner.app
+./scripts/package.sh           # build a universal build/DiskCleaner-<version>.dmg
 ```
-
-The app is not sandboxed and is signed ad hoc, so it is meant for your own Mac. To scan the Trash, grant it **Full Disk Access** in System Settings.
 
 ## Usage
 
