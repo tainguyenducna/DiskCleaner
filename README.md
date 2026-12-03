@@ -28,7 +28,7 @@ A macOS app (SwiftUI) that finds what takes up space on your Mac and lets you cl
 - **Simulator Folders**: find a folder inside an iOS simulator and drag files from Finder onto it to copy them.
 - **Memory**: RAM usage, memory pressure and the apps using the most memory, with a quick way to quit them.
 
-The scan list can be customized in `~/Library/Application Support/DiskCleaner/rules.json` (menu **Configuration → Edit scan list**).
+The scan list can be customized in `~/Library/Application Support/DiskCleaner/rules.json` (menu **Configuration → Edit scan list**). Texts are in Vietnamese; add `titleEn`, `noteEn` or `categoryEn` next to one for the English interface.
 
 ## Screenshots
 
@@ -82,7 +82,8 @@ Every screen shows fictional sample data and every action that would change some
 
 ## Safety
 
-- Every deletion goes through `PathGuard`: only inside your home folder, never protected paths or their parents, never symlinks.
+- Every deletion goes through `PathGuard`: only inside your home folder (or inside a custom DerivedData folder set in Xcode), never protected paths or their parents, never symlinks.
+- The default protected paths always apply, even if they are missing from your `rules.json`.
 - Data that may still be needed (apps, Application Support) goes to the Trash; only caches, logs and rebuildable data are deleted permanently.
 - Running apps cannot be uninstalled; system apps and DiskCleaner itself are never touched.
 
@@ -90,7 +91,7 @@ Every screen shows fictional sample data and every action that would change some
 
 ```sh
 xcodegen generate   # then open DiskCleaner.xcodeproj
-./scripts/test.sh   # 92 unit tests (Swift Testing)
+./scripts/test.sh   # 108 unit tests (Swift Testing)
 ```
 
 - `App/`: entry point, sidebar, feature registry.
