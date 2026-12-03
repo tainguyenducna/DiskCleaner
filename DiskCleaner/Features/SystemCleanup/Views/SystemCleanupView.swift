@@ -76,6 +76,12 @@ struct SystemCleanupView: View {
         }
         .toolbar { toolbar }
         .disabled(model.isCleaning)
+        .overlay {
+            if let activity = model.activity {
+                BusyOverlay(text: activity.title)
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: model.isCleaning)
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
             Button(L("Xóa", "Delete"), role: .destructive) {
                 Task { await model.cleanSelected() }

@@ -81,6 +81,12 @@ struct SimulatorFoldersView: View {
                 }
             }
         }
+        .overlay {
+            if model.isCopying {
+                BusyOverlay(text: L("Đang copy \(model.copyCount) mục…", "Copying \(model.copyCount) items…"))
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: model.isCopying)
         .overlay(alignment: .bottomTrailing) {
             if let notice = model.notice {
                 Toast(text: notice.text, actionTitle: L("Hiện trong Finder", "Show in Finder"), action: { model.reveal(notice) }) {
@@ -89,6 +95,8 @@ struct SimulatorFoldersView: View {
                 .padding(20)
             }
         }
+        // A simulator deleted on another screen (or in Xcode) since the last scan disappears here.
+        .onAppear { model.removeDeletedDevices() }
         .onChange(of: query) {
             // Typing a search is a request to look, so it may start the first scan.
             if !model.hasScanned && !query.isEmpty { Task { await model.scan() } }

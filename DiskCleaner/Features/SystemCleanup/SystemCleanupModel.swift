@@ -4,10 +4,27 @@ import Observation
 @MainActor
 @Observable
 final class SystemCleanupModel {
+    enum Activity {
+        case deleting(count: Int)
+        case erasing
+        case refreshing
+
+        var title: String {
+            switch self {
+            case .deleting(let count): L("Đang xóa \(count) mục…", "Deleting \(count) items…")
+            case .erasing: L("Đang xóa dữ liệu simulator…", "Erasing the simulator…")
+            case .refreshing: L("Đang cập nhật danh sách…", "Updating the list…")
+            }
+        }
+    }
+
     private(set) var items: [CleanItem] = []
     var selection: Set<String> = []
     private(set) var isScanning = false
-    private(set) var isCleaning = false
+    /// What the screen is busy with after the user confirmed a deletion, `nil` otherwise. Lasts
+    /// until the rescan that follows has finished, so the old list is never shown as current.
+    private(set) var activity: Activity?
+    var isCleaning: Bool { activity != nil }
     private(set) var freeSpace: Int64?
     private(set) var rulesError: String?
     var report: OperationReport?
@@ -71,30 +88,37 @@ final class SystemCleanupModel {
         let targets = selectedItems.sorted { $0.runsFirst && !$1.runsFirst }
         guard !targets.isEmpty, !isCleaning else { return }
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
-        isCleaning = true
+        activity = .deleting(count: targets.count)
 
         let remover = FileRemover(pathGuard: PathGuard(rules: rules))
         let outcome = await OperationRunner.run(targets, id: \.id, title: \.title) { item in
             try await Self.perform(item.action, with: remover)
         }
 
+        // Gone at once, whatever the rescan below takes.
+        items.removeAll { outcome.succeeded.contains($0.id) }
         selection.removeAll()
-        isCleaning = false
-        await scan()
+        await refreshAfterChange()
         report = outcome.report
     }
 
     func eraseSimulator(_ item: CleanItem) async {
         guard let udid = item.simulatorUDID, !isCleaning else { return }
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
-        isCleaning = true
+        activity = .erasing
         var outcome = await OperationRunner.run([item], id: \.id, title: \.title) { _ in
             try await SimulatorService.erase(udid: udid)
         }
         outcome.freedBytes = nil
-        isCleaning = false
-        await scan()
+        await refreshAfterChange()
         report = outcome.report
+    }
+
+    /// Rescans with the screen still covered, then uncovers it.
+    private func refreshAfterChange() async {
+        activity = .refreshing
+        await scan()
+        activity = nil
     }
 
     func resetRules() async {

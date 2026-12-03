@@ -575,3 +575,33 @@ struct Toast: View {
         .shadow(color: .black.opacity(palette.isDark ? 0.4 : 0.14), radius: 16, y: 8)
     }
 }
+
+// MARK: - Busy overlay
+
+/// Covers a screen while it changes things on disk ("Đang xóa…"), so its stale contents can be
+/// neither read as current nor clicked. Taps on the dimmed area are swallowed.
+struct BusyOverlay: View {
+    @Environment(\.palette) private var palette
+    let text: String
+
+    var body: some View {
+        ZStack {
+            Rectangle()
+                .fill(.black.opacity(palette.isDark ? 0.35 : 0.12))
+                .contentShape(Rectangle())
+                .onTapGesture {}
+            HStack(spacing: 12) {
+                ProgressView().controlSize(.small)
+                Text(text)
+                    .font(.callout.weight(.medium))
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 14)
+            .card(radius: 16)
+        }
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+}

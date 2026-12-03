@@ -62,6 +62,12 @@ struct MemoryView: View {
 
             footer
         }
+        .overlay {
+            if model.isPurging {
+                BusyOverlay(text: L("Đang giải phóng cache RAM – nhập mật khẩu quản trị nếu được hỏi…", "Freeing the RAM cache – enter an administrator password if asked…"))
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: model.isPurging)
         // Everything stops when the user leaves this screen.
         .task { await model.monitorStats() }
         .task { await model.monitorProcesses() }

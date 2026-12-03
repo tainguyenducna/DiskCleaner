@@ -50,7 +50,9 @@ final class UninstallerModel {
     private(set) var apps: [InstalledApp] = []
     private(set) var leftovers: [LeftoverGroup] = []
     private(set) var isScanning = false
-    private(set) var isWorking = false
+    /// What a deletion is doing, shown over both screens of this model; `nil` when idle.
+    private(set) var activity: String?
+    var isWorking: Bool { activity != nil }
     private(set) var hasScanned = false
     private(set) var scannedAt: Date?
     var report: OperationReport?
@@ -186,7 +188,10 @@ final class UninstallerModel {
             return
         }
 
-        let outcome = await perform(targets)
+        let isUninstall = targets.contains { $0.kind == .bundle }
+        let outcome = await perform(targets, activity: isUninstall
+            ? L("Đang gỡ cài đặt \(app.name)…", "Uninstalling \(app.name)…")
+            : L("Đang xóa \(targets.count) mục…", "Deleting \(targets.count) items…"))
         let done = outcome.succeeded
         if done.contains(app.url.path) {
             apps.removeAll { $0.id == app.id }
@@ -203,7 +208,8 @@ final class UninstallerModel {
         guard !groups.isEmpty, !isWorking else { return }
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
 
-        let outcome = await perform(groups.flatMap(\.files))
+        let files = groups.flatMap(\.files)
+        let outcome = await perform(files, activity: L("Đang xóa \(files.count) mục…", "Deleting \(files.count) items…"))
         let done = outcome.succeeded
         for index in leftovers.indices.reversed() {
             leftovers[index].files.removeAll { done.contains($0.id) }
@@ -213,9 +219,9 @@ final class UninstallerModel {
         report = outcome.report
     }
 
-    private func perform(_ files: [RelatedFile]) async -> OperationRunner.Outcome {
-        isWorking = true
-        defer { isWorking = false }
+    private func perform(_ files: [RelatedFile], activity: String) async -> OperationRunner.Outcome {
+        self.activity = activity
+        defer { self.activity = nil }
         let remover = FileRemover(pathGuard: PathGuard(rules: rules))
         return await OperationRunner.run(files, id: \.id, title: { $0.url.path.abbreviatingHome }) { file in
             try await remover.perform(file.operation)

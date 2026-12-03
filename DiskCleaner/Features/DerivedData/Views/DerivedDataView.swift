@@ -98,6 +98,12 @@ struct DerivedDataView: View {
             }
         }
         .disabled(model.isDeleting)
+        .overlay {
+            if model.isDeleting {
+                BusyOverlay(text: L("Đang xóa \(model.selectedItems.count) mục…", "Deleting \(model.selectedItems.count) items…"))
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: model.isDeleting)
         .onAppear { model.refreshXcodeState() }
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
             Button(L("Xóa vĩnh viễn", "Delete permanently"), role: .destructive) {

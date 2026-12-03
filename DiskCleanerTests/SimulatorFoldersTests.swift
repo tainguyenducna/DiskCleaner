@@ -251,4 +251,81 @@ struct SimulatorFoldersTests {
             try await deleting.copy(folder.deletingLastPathComponent(), into: folder, policy: .keepBoth)
         }
     }
+
+    // MARK: - Simulators deleted elsewhere
+
+    @MainActor
+    private func model(_ home: TempHome) -> SimulatorFoldersModel {
+        SimulatorFoldersModel(developerRoot: home.url.appendingPathComponent("Library/Developer"),
+                              copier: SimulatorFileCopier { _ in })
+    }
+
+    @MainActor @Test func deletedSimulatorDisappearsWhenTheScreenAppears() async throws {
+        let home = try TempHome()
+        let kept = try makeDevice(in: home, name: "iPad Kept")
+        let gone = try makeDevice(in: home, name: "iPad Gone")
+        _ = try makeLocalStorage(kept, folders: ["A"])
+        _ = try makeLocalStorage(gone, folders: ["B"])
+        let model = model(home)
+        await model.scan()
+        #expect(model.devices.count == 2)
+
+        try FileManager.default.removeItem(at: gone)
+        model.removeDeletedDevices()
+        #expect(model.devices.map(\.name) == ["iPad Kept"])
+        #expect(model.folders.allSatisfy { $0.device.name == "iPad Kept" })
+        #expect(model.report == nil)
+    }
+
+    @MainActor @Test func dropOnDeletedSimulatorSaysSoAndCopiesNothing() async throws {
+        let home = try TempHome()
+        let device = try makeDevice(in: home, name: "iPad Gone")
+        _ = try makeLocalStorage(device, folders: ["Inbox"])
+        let source = try home.make("Desktop/photo.png")
+        let model = model(home)
+        await model.scan()
+        let inbox = try #require(model.folders.first { $0.relativePath == "Inbox" })
+
+        try FileManager.default.removeItem(at: device)
+        model.drop([source], on: inbox)
+        #expect(model.report?.failures.first?.title == "Simulator đã bị xóa")
+        #expect(model.devices.isEmpty)
+        #expect(model.folders.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: device.path))
+    }
+
+    @MainActor @Test func creatingInARemovedFolderUpdatesTheList() async throws {
+        let home = try TempHome()
+        let device = try makeDevice(in: home, name: "iPad")
+        let storage = try makeLocalStorage(device, folders: ["Old"])
+        let model = model(home)
+        await model.scan()
+        let old = try #require(model.folders.first { $0.relativePath == "Old" })
+
+        try FileManager.default.removeItem(at: storage.appendingPathComponent("Old"))
+        model.startCreate(in: old)
+        #expect(model.pendingCreate == nil)
+        #expect(model.report?.failures.first?.title == "Thư mục không còn")
+        // The simulator stays, without the removed folder.
+        #expect(model.devices.count == 1)
+        #expect(!model.folders.contains { $0.relativePath == "Old" })
+    }
+
+    @MainActor @Test func createInDeletedSimulatorDoesNotLeaveAnEmptyCard() async throws {
+        let home = try TempHome()
+        let device = try makeDevice(in: home, name: "iPad Gone")
+        _ = try makeLocalStorage(device, folders: [])
+        let model = model(home)
+        await model.scan()
+        let root = try #require(model.folders.first { $0.isRoot && $0.isInFilesApp })
+        model.startCreate(in: root)
+        let pending = try #require(model.pendingCreate)
+
+        try FileManager.default.removeItem(at: device)
+        model.newFolderName = "New"
+        model.create(pending)
+        #expect(model.report?.failures.first?.title == "Simulator đã bị xóa")
+        // Not shown as a simulator that never opened the Files app.
+        #expect(model.sections(query: "", scope: .files).isEmpty)
+    }
 }

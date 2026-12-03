@@ -54,7 +54,9 @@ final class SimulatorFoldersModel {
     private(set) var folders: [SimulatorFolder] = []
     private(set) var isScanning = false
     private(set) var hasScanned = false
-    private(set) var isCopying = false
+    /// Number of items being copied, 0 when idle.
+    private(set) var copyCount = 0
+    var isCopying: Bool { copyCount > 0 }
     /// Simulators whose Files app is being started to create "On My iPhone/iPad".
     private(set) var preparingDeviceIDs: Set<String> = []
     var pendingDrop: PendingDrop?
@@ -63,8 +65,14 @@ final class SimulatorFoldersModel {
     var notice: Notice?
     var report: OperationReport?
 
-    let developerRoot = SimulatorFolderScanner.defaultRoot()
-    private let copier = SimulatorFileCopier.live()
+    let developerRoot: URL
+    private let copier: SimulatorFileCopier
+
+    /// `developerRoot` is injectable so tests can work inside a temporary folder.
+    init(developerRoot: URL = SimulatorFolderScanner.defaultRoot(), copier: SimulatorFileCopier = .live()) {
+        self.developerRoot = developerRoot
+        self.copier = copier
+    }
 
     func scan() async {
         guard !isScanning else { return }
@@ -148,6 +156,7 @@ final class SimulatorFoldersModel {
 
     /// Asks for a name; the simulator's name is suggested for a folder directly in "On My iPad".
     func startCreate(in parent: SimulatorFolder) {
+        guard ensureExists(parent) else { return }
         newFolderName = parent.isRoot && parent.isInFilesApp ? parent.device.name : ""
         pendingCreate = PendingCreate(parent: parent)
     }
@@ -155,6 +164,7 @@ final class SimulatorFoldersModel {
     func create(_ pending: PendingCreate) {
         pendingCreate = nil
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
+        guard ensureExists(pending.parent) else { return }
         do {
             let folder = try SimulatorFileCopier.createFolder(named: newFolderName, in: pending.parent.url)
             refresh(pending.parent.device)
@@ -170,6 +180,7 @@ final class SimulatorFoldersModel {
     func prepareAndCreate(on device: SimulatorDevice) async {
         guard !preparingDeviceIDs.contains(device.id) else { return }
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
+        guard ensureExists(device) else { return }
         preparingDeviceIDs.insert(device.id)
         defer { preparingDeviceIDs.remove(device.id) }
 
@@ -190,6 +201,7 @@ final class SimulatorFoldersModel {
         let sources = sources.filter(\.isFileURL)
         guard !sources.isEmpty, !isCopying else { return }
         guard !DemoMode.isOn else { report = DemoMode.blockedReport; return }
+        guard ensureExists(folder) else { return }
         let conflicts = SimulatorFileCopier.conflicts(sources, in: folder.url)
         if conflicts.isEmpty {
             Task { await copy(sources, to: folder, policy: .keepBoth) }
@@ -205,6 +217,7 @@ final class SimulatorFoldersModel {
 
     /// Lets the user pick files with an open panel instead of dragging.
     func chooseFiles(for folder: SimulatorFolder) {
+        guard ensureExists(folder) else { return }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
         panel.canChooseFiles = true
@@ -216,8 +229,10 @@ final class SimulatorFoldersModel {
     }
 
     private func copy(_ sources: [URL], to folder: SimulatorFolder, policy: SimulatorFileCopier.ConflictPolicy) async {
-        isCopying = true
-        defer { isCopying = false }
+        // The conflict question may have stayed open while the simulator was deleted.
+        guard ensureExists(folder) else { return }
+        copyCount = sources.count
+        defer { copyCount = 0 }
 
         var copied: [URL] = []
         var failures: [OperationReport.Failure] = []
@@ -228,6 +243,9 @@ final class SimulatorFoldersModel {
                 failures.append(.init(title: source.lastPathComponent, message: error.localizedDescription))
             }
         }
+        // The folder vanished during the copy: one clear message instead of a misleading
+        // "file doesn't exist" for every file. `ensureExists` has updated the list.
+        if !failures.isEmpty, !ensureExists(folder) { return }
 
         refresh(folder.device)
         if !copied.isEmpty {
@@ -239,8 +257,13 @@ final class SimulatorFoldersModel {
         }
     }
 
-    /// Re-reads one simulator's folders (new folder, item counts) without a full scan.
+    /// Re-reads one simulator's folders (new folder, item counts) without a full scan. A
+    /// simulator that no longer exists is dropped, rather than shown as one without folders.
     private func refresh(_ device: SimulatorDevice) {
+        guard SimulatorFolderScanner(developerRoot: developerRoot).device(at: device.url) != nil else {
+            forget(device)
+            return
+        }
         let fresh = SimulatorFolderScanner(developerRoot: developerRoot).folders(of: device)
         guard let index = folders.firstIndex(where: { $0.device.id == device.id }) else {
             folders += fresh
@@ -248,6 +271,55 @@ final class SimulatorFoldersModel {
         }
         folders.removeAll { $0.device.id == device.id }
         folders.insert(contentsOf: fresh, at: min(index, folders.count))
+    }
+
+    // MARK: - Simulators deleted elsewhere
+
+    /// Drops the simulators deleted since the last scan (from System Cleanup, Xcode or `simctl`).
+    /// Called when the screen appears. Reads one `device.plist` per known simulator, so it is a
+    /// check of what is listed, not a scan: nothing new is looked for.
+    func removeDeletedDevices() {
+        guard hasScanned, !DemoMode.isOn else { return }
+        let scanner = SimulatorFolderScanner(developerRoot: developerRoot)
+        for device in devices where scanner.device(at: device.url) == nil {
+            forget(device)
+        }
+    }
+
+    /// `true` when the simulator still exists. Otherwise drops it from the list and says why.
+    private func ensureExists(_ device: SimulatorDevice) -> Bool {
+        guard !DemoMode.isOn else { return true }
+        if SimulatorFolderScanner(developerRoot: developerRoot).device(at: device.url) != nil { return true }
+        forget(device)
+        report = .failure(
+            L("Simulator đã bị xóa", "Simulator deleted"),
+            L("\(device.name) (\(device.runtime)) không còn trên máy nên đã được gỡ khỏi danh sách.",
+              "\(device.name) (\(device.runtime)) is no longer on this Mac, so it was removed from the list.")
+        )
+        return false
+    }
+
+    /// `true` when `folder` and its simulator still exist. Otherwise updates the list and says why.
+    private func ensureExists(_ folder: SimulatorFolder) -> Bool {
+        guard !DemoMode.isOn else { return true }
+        guard ensureExists(folder.device) else { return false }
+        // Asks the disk: `URL.isDirectory` may answer from values cached when the folder was listed.
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: folder.url.path, isDirectory: &isDirectory), isDirectory.boolValue {
+            return true
+        }
+        refresh(folder.device)
+        report = .failure(
+            L("Thư mục không còn", "Folder no longer exists"),
+            L("\(folder.title) trên \(folder.device.name) đã bị xóa hoặc đổi tên. Danh sách đã được cập nhật.",
+              "\(folder.title) on \(folder.device.name) was deleted or renamed. The list has been updated.")
+        )
+        return false
+    }
+
+    private func forget(_ device: SimulatorDevice) {
+        devices.removeAll { $0.id == device.id }
+        folders.removeAll { $0.device.id == device.id }
     }
 
     // MARK: - Finder

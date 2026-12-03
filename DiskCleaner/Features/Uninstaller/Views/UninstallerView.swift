@@ -42,6 +42,12 @@ struct UninstallerView: View {
             }
         }
         .disabled(model.isWorking)
+        .overlay {
+            if let activity = model.activity {
+                BusyOverlay(text: activity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: model.isWorking)
         .confirmationDialog(confirmTitle, isPresented: $isConfirming, titleVisibility: .visible) {
             Button(isUninstall ? L("Gỡ cài đặt", "Uninstall") : L("Xóa", "Delete"), role: .destructive) {
                 Task { await model.removeSelectedFiles() }
